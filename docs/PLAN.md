@@ -42,7 +42,7 @@ Sources: the event page and lablab's rule book, read 11 Dec 2026.
 
 Design choices that matter for judges:
 - **The LLM reads; code decides the numbers.** Claude extracts items, pack sizes and prices and matches them to the
-  catalogue. The pricing engine computes unit cost, target-margin price and rounding (₦10/₦50/₦100 steps). Every number
+  catalogue. The pricing engine computes unit cost, target-margin price and rounding (₦10 steps under ₦1,000, then ₦50, then ₦100). Every number
   the agent states comes from a tool result.
 - **Human approval is enforced, not requested.** There is no approve tool for the agent or over MCP. Prices change only
   through the owner's button. Every action is in the audit log with who did it.

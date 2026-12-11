@@ -1,0 +1,150 @@
+"""Builds docs/slides.pptx (then: soffice --headless --convert-to pdf). Gold on black."""
+from pptx import Presentation
+from pptx.util import Inches, Pt
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN
+
+GOLD = RGBColor(0xD4, 0xA5, 0x37); BLACK = RGBColor(0x0B, 0x0B, 0x0C); PANEL = RGBColor(0x1A, 0x1A, 0x1D)
+WHITE = RGBColor(0xF2, 0xEE, 0xE4); MUTED = RGBColor(0xA8, 0xA2, 0x96); RED = RGBColor(0xE0, 0x6C, 0x5A); GREEN = RGBColor(0x6F, 0xC2, 0x8B)
+FONT = "Inter"
+
+prs = Presentation(); prs.slide_width = Inches(13.333); prs.slide_height = Inches(7.5)
+BLANK = prs.slide_layouts[6]
+
+def bg(s):
+    f = s.background.fill; f.solid(); f.fore_color.rgb = BLACK
+
+def text(s, x, y, w, h, t, size=20, color=WHITE, bold=False, align=PP_ALIGN.LEFT):
+    tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h)); tf = tb.text_frame; tf.word_wrap = True
+    lines = t if isinstance(t, list) else [t]
+    for i, ln in enumerate(lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = align
+        r = p.add_run(); r.text = ln; r.font.size = Pt(size); r.font.color.rgb = color; r.font.bold = bold; r.font.name = FONT
+        p.space_after = Pt(size * 0.45)
+    return tb
+
+def box(s, x, y, w, h, fill=PANEL, line=None):
+    b = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    b.fill.solid(); b.fill.fore_color.rgb = fill
+    if line: b.line.color.rgb = line; b.line.width = Pt(1.5)
+    else: b.line.fill.background()
+    b.adjustments[0] = 0.08
+    return b
+
+def card(s, x, y, w, h, title, body, tsize=20, bsize=15, line=None):
+    box(s, x, y, w, h, line=line)
+    text(s, x + 0.25, y + 0.2, w - 0.5, 0.6, title, tsize, GOLD, True)
+    text(s, x + 0.25, y + 0.85, w - 0.5, h - 1, body, bsize, WHITE)
+
+def slide(title, kicker=None):
+    s = prs.slides.add_slide(BLANK); bg(s)
+    if kicker: text(s, 0.7, 0.45, 12, 0.4, kicker.upper(), 13, GOLD, True)
+    text(s, 0.7, 0.8, 12, 1, title, 30, WHITE, True)
+    return s
+
+def footer(s, t):
+    text(s, 0.7, 6.85, 12, 0.4, t, 11, MUTED)
+
+# 1 title
+s = prs.slides.add_slide(BLANK); bg(s)
+text(s, 0.9, 1.7, 11, 0.5, "AGENT STACK 48  ·  HUMAN+TECH WEEK TRACK", 14, GOLD, True)
+text(s, 0.9, 2.3, 11.5, 1.3, "Mai Shago", 72, WHITE, True)
+text(s, 0.9, 3.6, 11, 1.2, "The AI shopkeeper that reprices your store.\nYou approve every change.", 28, WHITE)
+text(s, 0.9, 5.4, 11, 0.5, "Built on Claude  ·  MCP  ·  for Nigerian provision stores", 16, MUTED)
+
+# 2 problem
+s = slide("Costs move every few weeks. Shop prices don't keep up.", "The problem")
+card(s, 0.7, 2.1, 3.9, 3.0, "39.7 million", ["small businesses in Nigeria, almost all micro: provision stores, kiosks, market stalls."], 34)
+card(s, 4.75, 2.1, 3.9, 3.0, "19.13%", ["food inflation, year on year, October 2026. Wholesale costs move all the time."], 34)
+card(s, 8.8, 2.1, 3.9, 3.0, "1 WhatsApp", ["message or photo is how the new price list arrives. Then it's a notebook and memory."], 34)
+text(s, 0.7, 5.4, 12, 1, "Result: items sell below cost without anyone noticing, cash gets stuck in slow stock, and the owner loses an evening every time a list arrives.", 18, WHITE)
+footer(s, "Sources: NBS / SMEDAN MSME survey 2020 (39,654,385 MSMEs); NBS CPI October 2026.")
+
+# 3 solution
+s = slide("Forward the list. Check the suggestions. Approve.", "The solution")
+steps = [("1  Forward", "Send the supplier's list: pasted text, a WhatsApp screenshot or a photo of paper. English, Pidgin or Hausa."),
+         ("2  Mai Shago prices it", "Claude reads each line and matches products. Code works out unit cost from the pack and a price at your target margin."),
+         ("3  You decide", "See each new price, its margin and weekly profit change. Edit it, approve it or keep the old one.")]
+for i, (t, b) in enumerate(steps):
+    card(s, 0.7 + i * 4.15, 2.1, 3.9, 3.2, t, [b], 22, 16)
+text(s, 0.7, 5.6, 12, 1, "Also: profit by product and day, low-stock alerts, “I get ₦150k, wetin I go buy?” restock plans, cheapest supplier, end-of-day brief.", 17, MUTED)
+
+# 4 architecture
+s = slide("Claude reads. Code counts. The owner decides.", "How it works")
+def node(x, y, w, h, t, sub="", line=GOLD):
+    box(s, x, y, w, h, line=line)
+    text(s, x + 0.15, y + 0.12, w - 0.3, 0.5, t, 16, GOLD, True, PP_ALIGN.CENTER)
+    if sub: text(s, x + 0.15, y + 0.55, w - 0.3, h - 0.6, sub, 12, WHITE, False, PP_ALIGN.CENTER)
+node(0.7, 2.0, 3.2, 1.2, "Owner's phone", "chat · photo · approve")
+node(9.4, 2.0, 3.2, 1.2, "Other AI agents", "Claude Desktop, Claude Code via MCP")
+node(0.7, 3.7, 3.2, 1.4, "Approval endpoint", "the ONLY way a price changes; owner's button", RED)
+node(4.4, 2.0, 4.5, 1.4, "Claude Opus 5.5 agent", "tool use · vision · refusal fallback · Pidgin & Hausa")
+node(4.4, 3.8, 4.5, 1.2, "13 shared tools", "same set in the app and over MCP")
+node(4.4, 5.35, 4.5, 1.2, "Pricing & planning code", "unit cost · margin · ₦ rounding · restock maths")
+node(9.4, 3.8, 3.2, 2.75, "SQLite", "products · sales · restocks · supplier quotes · proposals · audit log")
+for (x1, y1, x2, y2) in [(3.9, 2.6, 4.4, 2.6), (8.9, 2.6, 9.4, 2.6), (6.65, 3.4, 6.65, 3.8), (6.65, 5.0, 6.65, 5.35), (8.9, 4.4, 9.4, 4.4), (8.9, 5.95, 9.4, 5.95), (2.3, 3.2, 2.3, 3.7)]:
+    c = s.shapes.add_connector(1, Inches(x1), Inches(y1), Inches(x2), Inches(y2)); c.line.color.rgb = MUTED; c.line.width = Pt(1.5)
+footer(s, "TypeScript · Express · better-sqlite3 · Anthropic SDK · MCP SDK. Offline rules-only mode when no API key is set.")
+
+# 5 human in control
+s = slide("The human stays in charge, by design.", "Human + AI trust")
+card(s, 0.7, 2.0, 5.9, 2.0, "No approve tool exists", ["The agent and MCP clients can only propose. A test fails the build if a price-changing tool is ever added."], 20, 15)
+card(s, 6.75, 2.0, 5.9, 2.0, "It says when to look closer", ["Selling at a loss now · cost up over 15% · odd pack size · item not stocked · low-confidence match."], 20, 15)
+card(s, 0.7, 4.25, 5.9, 2.0, "Every number comes from code", ["Claude never does the maths in its head. Margins, rounding and restock plans are deterministic and testable."], 20, 15)
+card(s, 6.75, 4.25, 5.9, 2.0, "Everything is logged", ["Each sale, delivery, price list and decision is recorded with who did it: owner, agent or system."], 20, 15)
+
+# 6 accuracy
+s = slide("Measured, not guessed.", "Evaluation")
+card(s, 0.7, 2.0, 5.9, 3.0, "14-case price-list test set", ["Clean lists, emoji WhatsApp messages, “18.4k” prices, per-piece prices, tables, Pidgin, Hausa, “was/now” lines, look-alike brands, items not stocked, a screenshot and a paper photo."], 20, 15)
+card(s, 6.75, 2.0, 2.85, 3.0, "89.7%", ["lines right with rules only (35/39), 0 wrong matches"], 34, 14)
+card(s, 9.75, 2.0, 2.9, 3.0, "With Claude", ["same 14 cases, including the photos. Results: docs/EVAL.md"], 28, 14)
+text(s, 0.7, 5.3, 12, 1, "A line counts as right only when it matches the right product and the unit cost is within 1.5%, or an unknown item is correctly left unmatched. Run it yourself: npm run eval.", 16, MUTED)
+
+# 7 market & money
+s = slide("A big market and a simple way to pay.", "Business value")
+card(s, 0.7, 2.0, 3.9, 3.6, "Who pays", ["Shop owners: free for up to 20 products, then a small monthly fee.", "Wholesalers: send one list to hundreds of shops, see what they order."], 20, 15)
+card(s, 4.75, 2.0, 3.9, 3.6, "Proposed pricing", ["Shop plan: ₦3,000 a month, about the profit on two cartons of noodles.", "Wholesaler plan: per shop reached."], 20, 15)
+card(s, 8.8, 2.0, 3.9, 3.6, "Why it spreads", ["Works on any phone browser, no install.", "Starts from what owners already get: the supplier's WhatsApp.", "Each wholesaler brings their shops."], 20, 15)
+footer(s, "Pricing is a proposal to test with shop owners, not yet validated.")
+
+# 8 competition
+s = slide("What shops use today, and what's missing.", "Competition")
+rows = [("", "Reads supplier lists", "Margin maths", "Approval + log", "Pidgin / Hausa"),
+        ("Notebook + memory", "No", "By hand", "No log", "Yes"),
+        ("Spreadsheet", "No", "If set up", "No log", "No"),
+        ("Bookkeeping / POS apps", "No", "Some", "Varies", "Rarely"),
+        ("General AI chatbots", "Yes", "Model guesses", "No", "Partly"),
+        ("Mai Shago", "Yes, text and photos", "Code, tested", "Enforced, logged", "Yes")]
+tbl = s.shapes.add_table(len(rows), 5, Inches(0.7), Inches(2.0), Inches(11.9), Inches(4.0)).table
+for r, row in enumerate(rows):
+    for c, v in enumerate(row):
+        cell = tbl.cell(r, c); cell.text = v
+        cell.fill.solid(); cell.fill.fore_color.rgb = PANEL if r % 2 else RGBColor(0x22, 0x22, 0x26)
+        if r == len(rows) - 1: cell.fill.fore_color.rgb = RGBColor(0x2B, 0x24, 0x12)
+        p = cell.text_frame.paragraphs[0]
+        for run in p.runs:
+            run.font.size = Pt(15); run.font.name = FONT
+            run.font.color.rgb = GOLD if (r == 0 or r == len(rows) - 1 or c == 0) else WHITE
+            run.font.bold = r == 0 or c == 0
+
+# 9 roadmap
+s = slide("What's next.", "Roadmap")
+items = [("WhatsApp channel", "Talk to Mai Shago where the price lists already arrive (needs Meta business verification)."),
+         ("Voice notes", "Ask in Hausa or Pidgin by voice."),
+         ("Market price feed", "Shops in one market share supplier prices, with consent."),
+         ("Sales sync", "Point-of-sale and offline-first phone app."),
+         ("Credit book", "Track what regular customers owe.")]
+for i, (t, b) in enumerate(items):
+    y = 2.0 + i * 0.95
+    text(s, 0.7, y, 3.8, 0.6, t, 20, GOLD, True)
+    text(s, 4.6, y + 0.03, 8, 0.8, b, 17, WHITE)
+
+# 10 close
+s = prs.slides.add_slide(BLANK); bg(s)
+text(s, 0.9, 2.2, 11.5, 1.2, "Mai Shago", 60, WHITE, True)
+text(s, 0.9, 3.4, 11, 1, "The agent does the reading and the maths. The shop owner makes the call.", 24, GOLD)
+text(s, 0.9, 4.8, 11, 1.2, ["Live demo: [link]", "Code: [GitHub link]"], 18, MUTED)
+
+prs.save("docs/slides.pptx"); print("saved")

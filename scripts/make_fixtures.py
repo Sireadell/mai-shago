@@ -28,7 +28,7 @@ def whatsapp():
         "Indomie belle full ctn - 18,400",
         "Peak tin ctn(48) - 26,400",
         "Dangote sugar 1kg bale x10 - 18,200",
-        "Power oil 1L ctn - 41,500",
+        "Power oil 1L ctn - 44,400",
         "Golden penny spag bag(20) - 24,000",
         "Titus sardine ctn - 58,500",
         "Milo refill 400g ctn - 46,800",

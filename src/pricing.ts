@@ -2,8 +2,8 @@
 // and this code works out the suggested selling price from the new cost and the target margin.
 
 export function roundPrice(n: number): number {
-  // Shops price in tidy amounts: ₦10 steps under ₦500, ₦50 steps up to ₦10,000, ₦100 above.
-  const step = n < 500 ? 10 : n < 10_000 ? 50 : 100;
+  // Shops price in tidy amounts: ₦10 steps under ₦1,000, ₦50 steps up to ₦10,000, ₦100 above.
+  const step = n < 1_000 ? 10 : n < 10_000 ? 50 : 100;
   return Math.ceil(n / step) * step;
 }
 

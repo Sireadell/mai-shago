@@ -42,7 +42,7 @@ Design choices:
 
 1. **Claude reads, code counts.** Claude turns messy lists (emoji, "18.4k", "ctn(48)", Pidgin, Hausa,
    photos) into structured lines and matches them to products. Unit cost, margin, rounding to
-   ₦10/₦50/₦100 steps, restock maths and supplier ranking are deterministic code. Every number the agent
+   ₦10/₦50/₦100 steps by price band, restock maths and supplier ranking are deterministic code. Every number the agent
    says comes from a tool result.
 2. **Human approval is enforced by the architecture, not by a prompt.** There is no approve or set-price
    tool, for the agent or over MCP. `propose_price_updates` writes proposals; only the owner's button

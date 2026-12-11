@@ -1,6 +1,6 @@
 # Price-list reading eval
 
-Mode: **offline parser** · run 2026-12-11 18:08 UTC
+Mode: **offline parser** · run 2026-12-11 18:13 UTC
 
 **35/39 lines right (89.7%)**, 0 wrong product matches.
 

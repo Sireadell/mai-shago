@@ -13,8 +13,9 @@ to reorder before it runs out, and answers questions in English, Pidgin or Hausa
 The owner stays in charge. The agent can read, count and suggest. It cannot change a price.
 
 **Real shop data.** The demo runs on 52 real items from Assad Ventures, a provision store in Bauchi, with the
-shop's real buy and sell prices and pack sizes (December 2026), taken from the store's own stock app. The
-sales history is simulated, so the restock alerts have a month of sales to work from.
+shop's real buy and sell prices and pack sizes (December 2026), and 37 real carton prices it paid its own
+suppliers in Bauchi markets from June to October, all taken from the store's own stock app. The sales
+history is simulated, so the restock alerts have a month of sales to work from.
 
 ## What it does
 

@@ -4,7 +4,7 @@ const pct = (n) => (n == null ? "–" : (n * 100).toFixed(1) + "%");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sessionId = localStorage.ms_session ?? (localStorage.ms_session = Math.random().toString(36).slice(2));
 
-const SAMPLE = `Alhaji Musa Wholesale 🙏 New prices today
+const SAMPLE = `Naheem Central 🙏 New prices today
 Indomie chicken 70g ctn x42 - 9,900
 Indomie super chicken 120g ctn - 15,400
 Peak tin ctn(24) 17,500

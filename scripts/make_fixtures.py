@@ -19,7 +19,7 @@ def whatsapp():
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W, 110], fill=(31, 44, 52))
     d.ellipse([24, 30, 74, 80], fill=(120, 140, 150))
-    d.text((92, 32), "Alhaji Musa Wholesale", font=font(FB, 28), fill=(233, 237, 239))
+    d.text((92, 32), "Naheem Central", font=font(FB, 28), fill=(233, 237, 239))
     d.text((92, 70), "online", font=font(F, 20), fill=(134, 150, 160))
     lines = [
         "Salam oga. New price from today:",

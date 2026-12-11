@@ -65,8 +65,11 @@ t("restock alerts catch fast sellers before they run out", () => {
 });
 
 t("supplier comparison finds the cheaper supplier", () => {
+  const c = insights.supplierPrices("couscous") as any;
+  assert.equal(c.cheapest_now.supplier, "Naheem Central");
+  assert.equal(c.by_supplier.length, 2);
   const r = insights.supplierPrices("peak tin") as any;
-  assert.equal(r.cheapest_now.supplier, "Alhaji Musa Wholesale");
+  assert.equal(r.cheapest_now.supplier, "Naheem Central");
   assert.ok(r.cost_change_since_first_quote.change > 0);
 });
 

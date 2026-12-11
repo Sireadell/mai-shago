@@ -9,7 +9,7 @@ export type EvalCase = {
 export const CASES: EvalCase[] = [
   {
     id: "clean", kind: "clean typed list",
-    text: `Alhaji Musa Wholesale - prices from today
+    text: `Naheem Central - prices from today
 Indomie 70g ctn x42 - 9,300
 Sugar ctn x35 - 74,000
 Power oil 45ml ctn (96) - 18,000

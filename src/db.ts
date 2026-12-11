@@ -154,35 +154,52 @@ export function seed(d: Database.Database, days = 30) {
   tx();
 }
 
-// Past supplier quotes, so price comparison and the cost history have something to show.
-// Costs in the catalogue are the latest approved costs; older quotes were lower (naira inflation),
-// and one rival supplier quoted a bit higher and was turned down.
-const HISTORY_SKUS = ["IND70", "IND120", "IRSSPAG", "SUGAR", "SEMO", "POWOIL45", "PEAKLIQ", "MILO", "MAGGISTAR", "IRSFLOUR"];
-function seedSupplierHistory(d: Database.Database, now: Date) {
-  const products = d.prepare("SELECT * FROM products").all() as Array<{ id: number; sku: string; pack_label: string; units_per_pack: number; cost_price: number; sell_price: number; category: string }>;
+// Real past supplier quotes from the shop's Price Keeper (carton prices the owner paid, June to October 2026),
+// so price comparison and the cost history show this shop's own suppliers and inflation.
+const REAL_QUOTES: Array<[sku: string, supplier: string, cartonPrice: number, date: string]> = [
+  ["IRSFLOUR", "Naheem Central", 50100, "2026-07-05"], ["IRSFLOUR", "Naheem Central", 49700, "2026-07-30"],
+  ["PEAKLIQ", "Naheem Central", 16550, "2026-06-14"], ["PEAKLIQ", "Naheem Central", 16750, "2026-08-09"],
+  ["COUSCOUS", "Naheem Central", 18900, "2026-06-30"], ["COUSCOUS", "Uba Railway", 20000, "2026-06-30"],
+  ["IRSSPAG", "Naheem Central", 12100, "2026-06-27"], ["IRSSPAG", "Naheem Central", 11950, "2026-06-30"],
+  ["IRSSPAG", "Naheem Central", 12500, "2026-09-13"], ["IRSSPAG", "Naheem Central", 12580, "2026-09-14"],
+  ["IRSSPAG", "Naheem Central", 13200, "2026-09-17"], ["IRSSPAG", "Naheem Central", 12900, "2026-09-24"],
+  ["IRSSPAG", "Naheem Central", 13150, "2026-10-15"],
+  ["MAGGISTAR", "Uba Railway", 32150, "2026-06-28"], ["MAGGISTAR", "Uba Railway", 31900, "2026-06-30"],
+  ["MAGGISTAR", "Naheem Central", 31900, "2026-09-23"],
+  ["SUGAR", "Naheem Central", 67500, "2026-06-14"], ["SUGAR", "Naheem Central", 67100, "2026-06-30"],
+  ["SUGAR", "Naheem Central", 66500, "2026-07-30"], ["SUGAR", "Naheem Central", 74000, "2026-09-13"],
+  ["MILO", "Naheem Central", 35000, "2026-07-05"],
+  ["VIVA800", "Naheem Central", 12550, "2026-07-09"], ["VIVA170", "Naheem Central", 10200, "2026-07-09"],
+  ["BANBISC", "Naheem Central", 2000, "2026-06-14"], ["BANBISC", "Naheem Central", 1970, "2026-10-15"],
+  ["IND120", "Naheem Central", 14600, "2026-06-27"],
+  ["FABBISC", "Naheem Central", 9050, "2026-06-17"],
+  ["CHECKERS", "Naheem Central", 15100, "2026-07-05"],
+  ["SEMO", "Naheem Central", 14900, "2026-07-30"],
+  ["LACASERA", "Justice Railway", 2900, "2026-05-29"],
+  ["CENTERFR", "Justice Railway", 43400, "2026-07-05"],
+  ["OKI", "Justice Railway", 72500, "2026-07-05"],
+  ["KREMELA", "Uba Railway", 16050, "2026-06-14"], ["KREMELA", "Uba Railway", 16100, "2026-07-31"],
+  ["HORSEPWR", "Daddy Central", 9000, "2026-06-17"],
+  ["PAMPER10", "Uba Railway", 9350, "2026-09-03"],
+  ["ALPEN", "Alpenliebe promoter", 29500, "2026-07-05"],
+];
+function seedSupplierHistory(d: Database.Database, _now: Date) {
+  const products = d.prepare("SELECT * FROM products").all() as Array<{ id: number; sku: string; name: string; pack_label: string; units_per_pack: number; cost_price: number; sell_price: number; category: string }>;
   const margins: Record<string, number> = CATEGORY_MARGINS;
-  const quotes: Array<{ daysAgo: number; supplier: string; factor: number; status: string }> = [
-    { daysAgo: 52, supplier: "Alhaji Musa Wholesale", factor: 0.88, status: "approved" },
-    { daysAgo: 24, supplier: "Alhaji Musa Wholesale", factor: 1.0, status: "approved" },
-    { daysAgo: 9, supplier: "Mama Ngozi, Central Market", factor: 1.05, status: "rejected" },
-  ];
   const insB = d.prepare("INSERT INTO price_batches(supplier, source, raw_text, extracted_by, created_at) VALUES (?,?,?,?,?)");
   const insP = d.prepare(`INSERT INTO price_proposals(batch_id, product_id, supplier_item, pack_label, units_per_pack, pack_price, new_unit_cost,
     old_unit_cost, old_sell, target_margin, suggested_sell, margin_at_old_price, flags, match_note, status, final_sell, decided_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-  for (const q of quotes) {
-    const at = new Date(now.getTime() - q.daysAgo * 86_400_000).toISOString().replace("T", " ").slice(0, 19);
-    const b = Number(insB.run(q.supplier, "text", null, "seed", at).lastInsertRowid);
-    for (const sku of HISTORY_SKUS) {
-      const p = products.find((x) => x.sku === sku);
-      if (!p) continue;
-      const unitCost = Math.round(p.cost_price * q.factor);
-      const packPrice = unitCost * p.units_per_pack;
-      const target = margins[p.category] ?? 0.15;
-      const status = q.status === "approved" ? "approved" : "rejected";
-      insP.run(b, p.id, `${p.sku} ${p.pack_label}`, p.pack_label, p.units_per_pack, packPrice, unitCost, null, null, target,
-        p.sell_price, null, "", null, status, status === "approved" ? p.sell_price : null, at);
-    }
+  const batches = new Map<string, number>(); // one batch per supplier per day
+  for (const [sku, supplier, packPrice, date] of [...REAL_QUOTES].sort((a, b) => a[3].localeCompare(b[3]))) {
+    const p = products.find((x) => x.sku === sku);
+    if (!p) continue;
+    const at = `${date} 09:00:00`;
+    const key = `${supplier}|${date}`;
+    if (!batches.has(key)) batches.set(key, Number(insB.run(supplier, "price_keeper", null, "price_keeper", at).lastInsertRowid));
+    const unitCost = Math.round((packPrice / p.units_per_pack) * 100) / 100;
+    insP.run(batches.get(key), p.id, `${p.name} ${p.pack_label}`, p.pack_label, p.units_per_pack, packPrice, unitCost, null, null,
+      margins[p.category] ?? 0.05, p.sell_price, null, "", null, "approved", p.sell_price, at);
   }
 }
 

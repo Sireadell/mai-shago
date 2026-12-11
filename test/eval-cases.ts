@@ -10,172 +10,172 @@ export const CASES: EvalCase[] = [
   {
     id: "clean", kind: "clean typed list",
     text: `Alhaji Musa Wholesale - prices from today
-Indomie 70g ctn x40 - 11,200
-Dangote sugar 1kg bale x10 - 18,200
-Power oil 1L ctn (12) - 41,500
-Titus sardine ctn of 50 - 58,500`,
+Indomie 70g ctn x42 - 9,300
+Sugar ctn x35 - 74,000
+Power oil 45ml ctn (96) - 18,000
+Peak liquid milk ctn of 24 - 16,720`,
     expected: [
-      { line: "Indomie 70g", sku: "IND70", unit_cost: 280 },
-      { line: "Dangote sugar", sku: "DGSUG1", unit_cost: 1820 },
-      { line: "Power oil", sku: "POWOIL1", unit_cost: 3458.33 },
-      { line: "Titus", sku: "TITUS125", unit_cost: 1170 },
+      { line: "Indomie 70g", sku: "IND70", unit_cost: 221.43 },
+      { line: "Sugar", sku: "SUGAR", unit_cost: 2114.29 },
+      { line: "Power oil", sku: "POWOIL45", unit_cost: 187.5 },
+      { line: "Peak liquid", sku: "PEAKLIQ", unit_cost: 696.67 },
     ],
   },
   {
     id: "k-suffix", kind: "messy WhatsApp, k prices",
     text: `🔥🔥 NEW PRICE 🔥🔥
-indomie belle full ctn - 18.4k
-golden penny spag bag(20) - 24k
-semo 1kg bale - 17.5k`,
+indomie super chicken ctn - 14.6k
+irs spag ctn(20) - 13.1k
+semo bale - 15k`,
     expected: [
-      { line: "belle full", sku: "IND120", unit_cost: 460 },
-      { line: "spag", sku: "GPSPAG", unit_cost: 1200 },
-      { line: "semo", sku: "HWSEMO1", unit_cost: 1750 },
+      { line: "super chicken", sku: "IND120", unit_cost: 331.82 },
+      { line: "irs spag", sku: "IRSSPAG", unit_cost: 655 },
+      { line: "semo", sku: "SEMO", unit_cost: 1500 },
     ],
   },
   {
     id: "pidgin", kind: "Pidgin message",
     text: `Oga good morning, see new price wey company give us:
-Peak milk tin carton (48) na 26,400
-Milo refill 400g carton na 46,800
-Maggi star carton 24 na 21,600
+Peak tin carton (24) na 16,800
+Milo sachet carton na 35,000
+Maggi star carton 23 na 32,200
 Abeg send order before Friday`,
     expected: [
-      { line: "Peak tin", sku: "PEAKTIN", unit_cost: 550 },
-      { line: "Milo", sku: "MILO400", unit_cost: 3900 },
-      { line: "Maggi", sku: "MAGGI100", unit_cost: 900 },
+      { line: "Peak tin", sku: "PEAKLIQ", unit_cost: 700 },
+      { line: "Milo", sku: "MILO", unit_cost: 166.67 },
+      { line: "Maggi", sku: "MAGGISTAR", unit_cost: 1400 },
     ],
   },
   {
     id: "per-unit", kind: "prices per piece",
-    text: `Coke 50cl - 400 each
-Fanta 50cl - 400 each
-Gala - 230 per one
-Eva water 75cl - 210 each`,
+    text: `Coke 50cl - 365 each
+Fanta 50cl - 380 each
+Pop cola - 180 per one
+Lacasera - 245 each`,
     expected: [
-      { line: "Coke", sku: "COKE50", unit_cost: 400 },
-      { line: "Fanta", sku: "FANTA50", unit_cost: 400 },
-      { line: "Gala", sku: "GALA", unit_cost: 230 },
-      { line: "Eva", sku: "EVA75", unit_cost: 210 },
+      { line: "Coke", sku: "COKE50", unit_cost: 365 },
+      { line: "Fanta", sku: "FANTA50", unit_cost: 380 },
+      { line: "Pop cola", sku: "POPCOLA", unit_cost: 180 },
+      { line: "Lacasera", sku: "LACASERA", unit_cost: 245 },
     ],
   },
   {
     id: "unknown-mixed", kind: "items we don't stock mixed in",
-    text: `Golden Morn 500g ctn x12 - 30,000
-Indomie 70g ctn x40 - 11,000
-Cowbell sachet milk ctn - 19,500
-Dangote salt bale x20 - 9,000`,
+    text: `Mama gold rice 50kg - 82,500
+Indomie 70g ctn x42 - 9,450
+Titus sardine ctn - 58,500
+Dangote salt ctn x80 - 8,600`,
     expected: [
-      { line: "Golden Morn", sku: null },
-      { line: "Indomie 70g", sku: "IND70", unit_cost: 275 },
-      { line: "Cowbell", sku: null },
-      { line: "Dangote salt", sku: "DGSALT", unit_cost: 450 },
+      { line: "Mama gold", sku: null },
+      { line: "Indomie 70g", sku: "IND70", unit_cost: 225 },
+      { line: "Titus", sku: null },
+      { line: "Dangote salt", sku: "DGSALT", unit_cost: 107.5 },
     ],
   },
   {
     id: "table", kind: "table with columns",
     text: `ITEM | PACK | PRICE
-Omo 900g | bale 12 | 33,600
-Ariel 900g | bale 12 | 36,000
-Hypo 1L | ctn 12 | 15,600
-Morning fresh 400ml | ctn 12 | 16,800`,
+Klin 80g | ctn 50 | 9,400
+Viva 170g | ctn 26 | 10,100
+Morning fresh | ctn 24 | 14,900
+Dudu osun | ctn 48 | 36,500`,
     expected: [
-      { line: "Omo", sku: "OMO900", unit_cost: 2800 },
-      { line: "Ariel", sku: "ARIEL900", unit_cost: 3000 },
-      { line: "Hypo", sku: "HYPO1L", unit_cost: 1300 },
-      { line: "Morning fresh", sku: "MFRESH", unit_cost: 1400 },
+      { line: "Klin 80g", sku: "KLIN80", unit_cost: 188 },
+      { line: "Viva 170g", sku: "VIVA170", unit_cost: 388.46 },
+      { line: "Morning fresh", sku: "MFRESH", unit_cost: 620.83 },
+      { line: "Dudu osun", sku: "DUDUOSUN", unit_cost: 760.42 },
     ],
   },
   {
     id: "n-prefix", kind: "N and ₦ signs",
-    text: `Kings oil 3L ctn x4 N38,000
-Dano 360g refill ctn x12 ₦49,200
-Lipton 50 bags ctn x12 N20,400`,
+    text: `Oki condensed milk ctn x24 N72,500
+Cowbell sachet ctn x200 ₦22,250
+Nescafe 3in1 ctn x210 N36,050`,
     expected: [
-      { line: "Kings", sku: "KINGS3", unit_cost: 9500 },
-      { line: "Dano", sku: "DANO360", unit_cost: 4100 },
-      { line: "Lipton", sku: "LIPTON50", unit_cost: 1700 },
+      { line: "Oki", sku: "OKI", unit_cost: 3020.83 },
+      { line: "Cowbell", sku: "COWBELL", unit_cost: 111.25 },
+      { line: "Nescafe", sku: "NESC3IN1", unit_cost: 171.67 },
     ],
   },
   {
-    id: "single-bags", kind: "bags sold singly",
-    text: `Mama gold rice 50kg - 82,500
-Mamas pride 5kg bale x6 - 57,000`,
+    id: "by-weight", kind: "sold by the kg from a bag",
+    text: `IRS flour 50kg bag - 49,900
+Couscous ctn x20 - 19,100`,
     expected: [
-      { line: "Mama gold", sku: "MGRICE50", unit_cost: 82500 },
-      { line: "Mamas pride", sku: "MPRICE5", unit_cost: 9500 },
+      { line: "IRS flour", sku: "IRSFLOUR", unit_cost: 998 },
+      { line: "Couscous", sku: "COUSCOUS", unit_cost: 955 },
     ],
   },
   {
     id: "hausa", kind: "Hausa message",
     text: `Farashin yau:
-Sukari Dangote 1kg bale 10 - 18,500
-Indomie babba (belle full) kwali - 18,800
-Mai Power oil 1L kwali 12 - 42,000`,
+Sukari kwali 35 - 74,500
+Indomie babba (super chicken 120g) kwali - 14,800
+Mai Power oil sachet kwali 96 - 18,200`,
     expected: [
-      { line: "Sukari", sku: "DGSUG1", unit_cost: 1850 },
-      { line: "belle full", sku: "IND120", unit_cost: 470 },
-      { line: "Power oil", sku: "POWOIL1", unit_cost: 3500 },
+      { line: "Sukari", sku: "SUGAR", unit_cost: 2128.57 },
+      { line: "Indomie babba", sku: "IND120", unit_cost: 336.36 },
+      { line: "Power oil", sku: "POWOIL45", unit_cost: 189.58 },
     ],
   },
   {
     id: "was-now", kind: "old and new price on one line",
     text: `Price increase!!
-Power oil 1L ctn was 39,600 now 41,500
-Peak tin ctn(48) was 24,960 now 26,400`,
+Power oil 45ml ctn was 17,280 now 18,000
+Peak tin ctn(24) was 16,200 now 16,720`,
     expected: [
-      { line: "Power oil", sku: "POWOIL1", unit_cost: 3458.33 },
-      { line: "Peak", sku: "PEAKTIN", unit_cost: 550 },
+      { line: "Power oil", sku: "POWOIL45", unit_cost: 187.5 },
+      { line: "Peak", sku: "PEAKLIQ", unit_cost: 696.67 },
     ],
   },
   {
     id: "brand-confusion", kind: "similar names",
-    text: `Dangote spaghetti bag x20 - 22,000
-Golden penny macaroni bag x20 - 23,000
-Golden penny semo 2kg bale x6 - 20,400`,
+    text: `Oba spaghetti ctn x20 - 13,750
+IRS spaghetti ctn x20 - 13,000
+Klin 850g ctn x7 - 11,200`,
     expected: [
-      { line: "Dangote spaghetti", sku: "DGSPAG", unit_cost: 1100 },
-      { line: "macaroni", sku: "GPMAC", unit_cost: 1150 },
-      { line: "GP semo 2kg", sku: "GPSEMO2", unit_cost: 3400 },
+      { line: "Oba spaghetti", sku: "OBASPAG", unit_cost: 687.5 },
+      { line: "IRS spaghetti", sku: "IRSSPAG", unit_cost: 650 },
+      { line: "Klin 850g", sku: "KLIN850", unit_cost: 1600 },
     ],
   },
   {
-    id: "toiletries", kind: "household list",
-    text: `Close up 140g ctn 24 - 30,000
-Dettol soap 70g ctn 72 - 54,000
-Premier cool ctn 48 - 33,600
-Always ultra ctn 24 - 31,200`,
+    id: "toiletries", kind: "soap list",
+    text: `Siri soap ctn 48 - 28,500
+Eva soap ctn 48 - 25,250
+Family care ctn 30 - 18,500
+Horse power soap ctn 24 - 9,500`,
     expected: [
-      { line: "Close up", sku: "CLOSEUP", unit_cost: 1250 },
-      { line: "Dettol", sku: "DETTOL70", unit_cost: 750 },
-      { line: "Premier", sku: "PREMIER", unit_cost: 700 },
-      { line: "Always", sku: "ALWAYS8", unit_cost: 1300 },
+      { line: "Siri", sku: "SIRI", unit_cost: 593.75 },
+      { line: "Eva soap", sku: "EVASOAP", unit_cost: 526.04 },
+      { line: "Family care", sku: "FAMCARE", unit_cost: 616.67 },
+      { line: "Horse power", sku: "HORSEPWR", unit_cost: 395.83 },
     ],
   },
   {
     id: "whatsapp-shot", kind: "WhatsApp screenshot (image)", image: "whatsapp-price-list.png",
     expected: [
-      { line: "Indomie 70g", sku: "IND70", unit_cost: 280 },
-      { line: "belle full", sku: "IND120", unit_cost: 460 },
-      { line: "Peak tin", sku: "PEAKTIN", unit_cost: 550 },
-      { line: "Dangote sugar", sku: "DGSUG1", unit_cost: 1820 },
-      { line: "Power oil", sku: "POWOIL1", unit_cost: 3700 },
-      { line: "spag", sku: "GPSPAG", unit_cost: 1200 },
-      { line: "Titus", sku: "TITUS125", unit_cost: 1170 },
-      { line: "Milo", sku: "MILO400", unit_cost: 3900 },
-      { line: "Golden Morn", sku: null },
+      { line: "Indomie 70g", sku: "IND70", unit_cost: 235.71 },
+      { line: "super chicken", sku: "IND120", unit_cost: 350 },
+      { line: "Peak tin", sku: "PEAKLIQ", unit_cost: 729.17 },
+      { line: "Sugar", sku: "SUGAR", unit_cost: 2114.29 },
+      { line: "Power oil", sku: "POWOIL45", unit_cost: 200 },
+      { line: "IRS spaghetti", sku: "IRSSPAG", unit_cost: 655 },
+      { line: "Milo", sku: "MILO", unit_cost: 175 },
+      { line: "Maggi star", sku: "MAGGISTAR", unit_cost: 1391.3 },
+      { line: "Titus", sku: null },
     ],
   },
   {
     id: "paper-photo", kind: "photo of a written list (image)", image: "paper-price-list.jpg",
     expected: [
-      { line: "belle-full", sku: "IND120", unit_cost: 470 },
-      { line: "Semo 1kg", sku: "HWSEMO1", unit_cost: 1750 },
-      { line: "Coke", sku: "COKE50", unit_cost: 400 },
-      { line: "Gala", sku: "GALA", unit_cost: 229.17 },
-      { line: "Omo", sku: "OMO900", unit_cost: 2800 },
-      { line: "Kings oil", sku: "KINGS3", unit_cost: 9500 },
-      { line: "Mama gold", sku: "MGRICE50", unit_cost: 82500 },
+      { line: "super chicken", sku: "IND120", unit_cost: 336.36 },
+      { line: "Semo", sku: "SEMO", unit_cost: 1500 },
+      { line: "Coke", sku: "COKE50", unit_cost: 366.67 },
+      { line: "Kremela", sku: "KREMELA", unit_cost: 80 },
+      { line: "Klin 80g", sku: "KLIN80", unit_cost: 190 },
+      { line: "IRS flour", sku: "IRSFLOUR", unit_cost: 998 },
+      { line: "Mama gold", sku: null },
     ],
   },
 ];

@@ -33,7 +33,8 @@ Mai Shago also watches how fast each item sells. It compares this week's pace wi
 works out how many days of stock are left, and allows for the supplier's lead time. When a best seller will
 run out before a new delivery could arrive, the owner gets a restock alert as soon as they open the app: what
 to order, how many cartons, what it costs and the last day to order. In the December rush it catches Milo and
-Malta selling twice as fast as usual days before a fixed reorder level would.
+Malt selling much faster than usual days before a fixed reorder level would. The demo uses a real Bauchi
+store's items and prices.
 
 The same agent answers questions about the shop: profit on a product this week, what to restock,
 which items tie up cash, which supplier is cheapest, how much a cost has risen. "I get ₦150k, wetin I go
@@ -64,17 +65,17 @@ at a loss without him knowing."
 
 **0:30–1:20 Read a price list.** In Chat, tap "Sample WhatsApp screenshot", send.
 "I forward the supplier's screenshot. Mai Shago reads every line and matches it to my products." Point at
-the tool chips under the reply. "It warns me Power Oil is now selling at a loss, and Golden Morn isn't
+the tool chips under the reply. "It warns me Power Oil and Indomie Super Chicken are now selling at a loss, and Titus sardine isn't
 something I stock."
 
 **1:20–2:00 Approve.** Open Approvals.
-"Every change waits for me. Here's Indomie: cost went from ₦262 to ₦280, it suggests ₦320. I can see the
-margin, and that I'd make about ₦2,100 more a week at today's sales." Edit one price, approve it. Tap "Keep" on another.
+"Every change waits for me. Here's Indomie Super Chicken: cost went from ₦332 to ₦350, the same as my selling price, so it suggests ₦370. I can see the
+margin, and how much more profit it makes a week at today's sales." Edit one price, approve it. Tap "Keep" on another.
 "The agent can't change a price by itself. Only this button can."
 
 **2:00–2:40 Restock alerts.** Reload the app.
 "When I open it in the morning, it tells me what to reorder. Indomie and Coke run out tomorrow, so order today.
-Milo and Malta are selling twice as fast as usual in the December rush, so order by Monday." Open Stock, show
+Milo and Malt are selling much faster than usual in the December rush, so order by Monday." Open Stock, show
 the alert cards, change supplier lead time from 2 to 5 days. "If my supplier is slower, more items come up."
 
 **2:40–3:20 Ask the shop.** Back in Chat, type: "How much I gain for Indomie this week?" then

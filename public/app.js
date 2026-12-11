@@ -5,15 +5,15 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const sessionId = localStorage.ms_session ?? (localStorage.ms_session = Math.random().toString(36).slice(2));
 
 const SAMPLE = `Alhaji Musa Wholesale 🙏 New prices today
-Indomie chicken 70g ctn x40 - 11,200
-Indomie belle full ctn - 18,400
-Peak tin ctn(48) 26,400
-Dangote sugar 1kg bale x10 = 18,200
-Power oil 1L ctn 44,400
-Golden penny spag bag(20) 24,000
+Indomie chicken 70g ctn x42 - 9,900
+Indomie super chicken 120g ctn - 15,400
+Peak tin ctn(24) 17,500
+Sugar ctn x35 = 74,000
+Power oil 45ml ctn 19,200
+IRS spaghetti ctn(20) 13,100
+Milo sachet ctn 36,750
+Maggi star ctn 32,000
 Titus sardine ctn 58,500
-Milo refill 400g ctn 46,800
-Golden Morn 500g ctn x12 30,000
 Thank you sir`;
 
 async function api(path, body, method = "POST") {

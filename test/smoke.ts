@@ -25,14 +25,14 @@ t("agent has no tool that can approve or set a price", () => {
 t("a price list only creates proposals; prices stay until the owner approves", () => {
   const indo = shop.findProducts("indomie 70g")[0];
   const before = shop.getProduct(indo.id)!.sell_price;
-  const r = shop.createPriceBatch(parsePriceText("Indomie 70g ctn x40 - 11,200\nGolden Morn 500g ctn x12 - 30,000"), { source: "text", extracted_by: "test", actor: "agent" });
+  const r = shop.createPriceBatch(parsePriceText("Indomie 70g ctn x42 - 9,450\nTitus sardine ctn x50 - 58,500"), { source: "text", extracted_by: "test", actor: "agent" });
   assert.equal(shop.getProduct(indo.id)!.sell_price, before);
   const p = r.proposals.find((x) => x.product_id === indo.id)!;
-  assert.equal(p.new_unit_cost, 280);
-  assert.ok(r.proposals.some((x) => x.status === "unmatched" && /golden morn/i.test(x.supplier_item)));
+  assert.equal(p.new_unit_cost, 225);
+  assert.ok(r.proposals.some((x) => x.status === "unmatched" && /titus/i.test(x.supplier_item)));
   shop.decideProposal(p.id, "approve");
   assert.equal(shop.getProduct(indo.id)!.sell_price, p.suggested_sell);
-  assert.equal(shop.getProduct(indo.id)!.cost_price, 280);
+  assert.equal(shop.getProduct(indo.id)!.cost_price, 225);
 });
 
 t("restock plan stays within budget and covers urgent items first", () => {

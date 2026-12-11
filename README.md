@@ -12,6 +12,10 @@ to reorder before it runs out, and answers questions in English, Pidgin or Hausa
 
 The owner stays in charge. The agent can read, count and suggest. It cannot change a price.
 
+**Real shop data.** The demo runs on 52 real items from Assad Ventures, a provision store in Bauchi, with the
+shop's real buy and sell prices and pack sizes (December 2026), taken from the store's own stock app. The
+sales history is simulated, so the restock alerts have a month of sales to work from.
+
 ## What it does
 
 | Owner asks or sends | Mai Shago does |
@@ -65,9 +69,9 @@ lead time plus a safety buffer of 3 days. If it is selling at least 30% faster t
 grows to 5 days and the plan uses this week's faster pace, so a fast seller is flagged before it runs
 out, not after. Each alert says how many whole cartons to order (enough for 14 days at that pace), the
 cost, the date to order by, and why, in one line. Alerts show when the app opens, on the Stock screen,
-in the daily brief, and feed the ₦-budget restock planner. In the demo data, Milo and Malta Guinness
-sell about twice as fast as usual in the December rush; the old "below reorder level" rule misses
-both, the alerts catch them (a test checks this).
+in the daily brief, and feed the ₦-budget restock planner. In the demo, Milo sachets and Malt PET
+sell much faster than usual in the December rush; the old "below reorder level" rule misses both,
+the alerts catch them (a test checks this).
 
 ### Model providers
 

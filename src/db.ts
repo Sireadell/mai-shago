@@ -111,7 +111,7 @@ function poisson(lambda: number, rnd: () => number) {
   return k - 1;
 }
 
-const SURGE: Record<string, number> = { MILO400: 2, MALTA33: 1.8, GINO70: 1.5 };
+const SURGE: Record<string, number> = { MILO: 2, MALTPET: 1.8, PEAKSACH: 1.5 };
 
 export function seed(d: Database.Database, days = 30) {
   const rnd = mulberry32(2026);
@@ -149,7 +149,7 @@ export function seed(d: Database.Database, days = 30) {
     }
     seedSupplierHistory(d, now);
     d.prepare("INSERT INTO events(kind, detail, actor) VALUES ('seed', ?, 'system')")
-      .run(`Loaded ${CATALOG.length} demo products and ${days} days of sales`);
+      .run(`Loaded ${CATALOG.length} products and ${days} days of sales`);
   });
   tx();
 }
@@ -157,7 +157,7 @@ export function seed(d: Database.Database, days = 30) {
 // Past supplier quotes, so price comparison and the cost history have something to show.
 // Costs in the catalogue are the latest approved costs; older quotes were lower (naira inflation),
 // and one rival supplier quoted a bit higher and was turned down.
-const HISTORY_SKUS = ["IND70", "IND120", "GPSPAG", "DGSUG1", "HWSEMO1", "POWOIL1", "PEAKTIN", "MILO400", "TITUS125", "MGRICE50"];
+const HISTORY_SKUS = ["IND70", "IND120", "IRSSPAG", "SUGAR", "SEMO", "POWOIL45", "PEAKLIQ", "MILO", "MAGGISTAR", "IRSFLOUR"];
 function seedSupplierHistory(d: Database.Database, now: Date) {
   const products = d.prepare("SELECT * FROM products").all() as Array<{ id: number; sku: string; pack_label: string; units_per_pack: number; cost_price: number; sell_price: number; category: string }>;
   const margins: Record<string, number> = CATEGORY_MARGINS;

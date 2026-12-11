@@ -1,0 +1,109 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { TOOLS, runTool } from "./tools.js";
+import * as shop from "./shop.js";
+import { offlineReply } from "./fallback.js";
+
+const MODEL = process.env.MODEL ?? "claude-opus-5-5";
+const EFFORT = (process.env.EFFORT ?? "medium") as "low" | "medium" | "high";
+const MAX_STEPS = 8;
+
+export const llmEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+let client: Anthropic | null = null;
+const getClient = () => (client ??= new Anthropic());
+
+export type TraceStep = { tool: string; input: unknown; ok: boolean; summary: string };
+export type AgentReply = { text: string; trace: TraceStep[]; mode: "claude" | "offline"; proposals_created: number };
+export type ImageInput = { media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; data: string };
+
+// Short-lived chat memory per browser session (demo scale; resets on restart).
+const sessions = new Map<string, Anthropic.Beta.Messages.BetaMessageParam[]>();
+
+function systemPrompt(): string {
+  const now = new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  return `You are Mai Shago, the shop assistant for "${shop.shopName()}", a provision store in northern Nigeria that sells retail and small wholesale.
+It is ${now} (Lagos time). Money is in naira; write amounts like ₦12,500.
+
+Your job:
+- Read supplier price lists (pasted WhatsApp messages or photos) and call propose_price_updates with every priced line. Work out pack sizes from the text (e.g. "ctn", "x40", "bag of 20"). Match lines to the catalogue below by id only when brand AND size agree.
+- Answer the owner's questions about sales, profit, stock, slow items and what to reorder, using the tools. Never guess a number: every figure you state must come from a tool result.
+- Record sales or deliveries only when the owner clearly reports them.
+
+Rules:
+- You cannot change prices. Price changes are proposals the owner approves on the Approvals screen. Say so when you create them, and point out anything risky: items now sold at a loss, big cost jumps, lines you could not match, or a pack size you had to assume.
+- Keep replies short and plain, like a WhatsApp message to a busy shop owner. Use a short list when there are several items. No tables, no headings.
+- If the owner writes in Pidgin or Hausa, reply in the same language, simply.
+- If something is unclear (e.g. which Indomie), ask one short question.
+
+Catalogue (id | name | supplier pack | last unit cost):
+${shop.catalogForPrompt()}`;
+}
+
+function summarize(result: unknown): string {
+  const s = JSON.stringify(result);
+  return s.length > 140 ? s.slice(0, 137) + "…" : s;
+}
+
+export async function chat(sessionId: string, text: string, image?: ImageInput): Promise<AgentReply> {
+  if (!llmEnabled()) return offlineReply(text, image);
+
+  const history = sessions.get(sessionId) ?? [];
+  const content: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];
+  if (image) content.push({ type: "image", source: { type: "base64", media_type: image.media_type, data: image.data } });
+  content.push({ type: "text", text: text || "Here is a new price list from my supplier." });
+  const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [...history, { role: "user", content }];
+
+  const tools = TOOLS.map(({ name, description, input_schema }) => ({ name, description, input_schema: input_schema as Anthropic.Beta.Messages.BetaTool.InputSchema }));
+  const trace: TraceStep[] = [];
+  let proposals = 0;
+  let finalText = "";
+
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const res = await getClient().beta.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: EFFORT },
+      system: [{ type: "text", text: systemPrompt(), cache_control: { type: "ephemeral" } }],
+      tools,
+      messages,
+    } as any) as Anthropic.Beta.Messages.BetaMessage;
+
+    messages.push({ role: "assistant", content: res.content as any });
+
+    if (res.stop_reason === "refusal") { finalText = "Sorry, I can't help with that one."; break; }
+    const calls = res.content.filter((b): b is Anthropic.Beta.Messages.BetaToolUseBlock => b.type === "tool_use");
+    finalText = res.content.filter((b) => b.type === "text").map((b: any) => b.text).join("\n").trim();
+    if (res.stop_reason !== "tool_use" || calls.length === 0) break;
+
+    const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = [];
+    for (const call of calls) {
+      try {
+        const out = runTool(call.name, call.input, "agent");
+        if (call.name === "propose_price_updates") proposals += (out as any)?.proposals?.length ?? 0;
+        trace.push({ tool: call.name, input: call.input, ok: true, summary: summarize(out) });
+        results.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(out) });
+      } catch (e: any) {
+        trace.push({ tool: call.name, input: call.input, ok: false, summary: String(e?.message ?? e) });
+        results.push({ type: "tool_result", tool_use_id: call.id, content: String(e?.message ?? e), is_error: true });
+      }
+    }
+    messages.push({ role: "user", content: results });
+  }
+
+  // Keep the conversation, but don't resend big images on later turns.
+  const compact = messages.map((m) => (typeof m.content === "string" ? m : {
+    ...m,
+    content: (m.content as any[]).map((b) => (b.type === "image" ? { type: "text", text: "[photo of a price list, already read]" } : b)),
+  }));
+  // Trim old turns, cutting only where a fresh owner message starts (never between a tool call and its result).
+  let start = 0;
+  if (compact.length > 30) {
+    start = compact.findIndex((m, i) => i >= compact.length - 30 && m.role === "user" && (m.content as any[]).some((b) => b.type === "text"));
+    if (start < 0) start = compact.length - 1;
+  }
+  sessions.set(sessionId, compact.slice(start));
+  return { text: finalText || "Done.", trace, mode: "claude", proposals_created: proposals };
+}
+
+export function resetSessions() { sessions.clear(); }

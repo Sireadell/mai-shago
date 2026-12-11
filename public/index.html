@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0b0b" />
+<title>Mai Shago · AI shopkeeper agent</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0b0b'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='%23D4A537' font-family='Arial' font-weight='700'>M</text></svg>" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">M</div>
+    <div>
+      <div class="title">Mai Shago</div>
+      <div class="sub" id="shopName">AI shop assistant</div>
+    </div>
+  </div>
+  <span class="mode" id="mode">…</span>
+</header>
+
+<section class="stats" id="stats">
+  <div class="stat"><span>Today's sales</span><b id="sToday">–</b></div>
+  <div class="stat"><span>Profit this week</span><b id="sWeek">–</b></div>
+  <button class="stat link" data-go="stock"><span>Running low</span><b id="sLow">–</b></button>
+  <button class="stat link" data-go="approvals"><span>Awaiting you</span><b id="sPending">–</b></button>
+</section>
+
+<main>
+  <!-- CHAT -->
+  <section class="view active" id="view-chat">
+    <div class="chat" id="chat"></div>
+    <div class="chips" id="chips">
+      <button data-q="What's my profit on Indomie this week?">Profit on Indomie</button>
+      <button data-q="What's running low? What should I order?">What to reorder</button>
+      <button data-q="Which items are slow?">Slow items</button>
+      <button data-sample="1">Paste sample price list</button>
+    </div>
+    <form class="composer" id="composer">
+      <label class="icon-btn" title="Photo of a price list">
+        <input type="file" id="photo" accept="image/*" capture="environment" hidden />
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
+      </label>
+      <div class="input-wrap">
+        <div class="attach" id="attach" hidden><img id="attachImg" alt="" /><button type="button" id="attachX">×</button></div>
+        <textarea id="msg" rows="1" placeholder="Ask, or paste a supplier's price list…"></textarea>
+      </div>
+      <button class="send" id="send" type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <!-- APPROVALS -->
+  <section class="view" id="view-approvals">
+    <div class="view-head">
+      <h2>Price changes</h2>
+      <p>Mai Shago suggests, you decide. Nothing changes on your shelf until you approve.</p>
+    </div>
+    <div id="proposals"></div>
+    <details class="history"><summary>Decided</summary><div id="decided"></div></details>
+  </section>
+
+  <!-- STOCK -->
+  <section class="view" id="view-stock">
+    <div class="view-head">
+      <h2>Stock</h2>
+      <input id="stockSearch" placeholder="Search products" />
+    </div>
+    <div id="stockList"></div>
+  </section>
+
+  <!-- LOG -->
+  <section class="view" id="view-log">
+    <div class="view-head"><h2>Activity</h2><p>Everything the assistant and you did, in order.</p></div>
+    <div id="log"></div>
+    <button class="ghost" id="resetBtn">Reset demo data</button>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-tab="chat" class="active">Chat</button>
+  <button data-tab="approvals">Approve <i id="badge" hidden></i></button>
+  <button data-tab="stock">Stock</button>
+  <button data-tab="log">Log</button>
+</nav>
+
+<dialog id="saleDlg">
+  <form method="dialog" id="saleForm">
+    <h3 id="saleTitle">Record</h3>
+    <div class="seg"><label><input type="radio" name="kind" value="sale" checked /> Sold</label><label><input type="radio" name="kind" value="restock" /> Delivered</label></div>
+    <label class="qty">Quantity (units) <input type="number" id="saleQty" min="1" value="1" inputmode="numeric" /></label>
+    <menu><button value="cancel" class="ghost">Cancel</button><button value="ok" id="saleOk">Save</button></menu>
+  </form>
+</dialog>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>

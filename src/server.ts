@@ -1,0 +1,68 @@
+import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { getDb, resetDb } from "./db.js";
+import * as shop from "./shop.js";
+import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
+import { runTool } from "./tools.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+app.use(express.json({ limit: "12mb" }));
+app.use(express.static(path.join(here, "..", "public")));
+
+getDb();
+
+const wrap = (fn: (req: express.Request, res: express.Response) => unknown) =>
+  async (req: express.Request, res: express.Response) => {
+    try { const out = await fn(req, res); if (!res.headersSent) res.json(out); }
+    catch (e: any) { console.error(e); res.status(400).json({ error: e?.message ?? String(e) }); }
+  };
+
+app.get("/api/health", wrap(() => ({ ok: true, llm: llmEnabled() ? "claude" : "offline" })));
+app.get("/api/overview", wrap(() => {
+  const today = shop.salesSummary("today");
+  const week = shop.salesSummary("this_week");
+  return {
+    shop_name: shop.shopName(),
+    mode: llmEnabled() ? "claude" : "offline",
+    today: today.totals, week: week.totals,
+    low_stock: shop.lowStock().length,
+    pending: shop.listProposals("pending").length,
+  };
+}));
+app.get("/api/stock", wrap(() => shop.stockView()));
+app.get("/api/low-stock", wrap(() => shop.lowStock()));
+app.get("/api/proposals", wrap((req) => shop.listProposals((req.query.status as any) ?? "pending")));
+app.get("/api/activity", wrap(() => shop.recentEvents(40)));
+
+// The only route that changes a selling price. Called from the owner's Approve / Reject buttons.
+app.post("/api/proposals/:id/decision", wrap((req) => {
+  const { decision, final_sell } = req.body ?? {};
+  if (decision !== "approve" && decision !== "reject") throw new Error("decision must be approve or reject");
+  return shop.decideProposal(Number(req.params.id), decision, final_sell ? Number(final_sell) : undefined);
+}));
+
+app.post("/api/sale", wrap((req) => runTool("record_sale", { items: req.body?.items ?? [] }, "owner")));
+app.post("/api/restock", wrap((req) => runTool("record_restock", req.body ?? {}, "owner")));
+
+app.post("/api/chat", wrap(async (req) => {
+  const { session_id, message, image } = req.body ?? {};
+  let img: ImageInput | undefined;
+  if (typeof image === "string" && image.startsWith("data:")) {
+    const m = image.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
+    if (!m) throw new Error("Unsupported image type");
+    img = { media_type: m[1] as ImageInput["media_type"], data: m[2] };
+  }
+  if (!message && !img) throw new Error("Empty message");
+  return chat(String(session_id ?? "default"), String(message ?? ""), img);
+}));
+
+app.post("/api/reset", wrap(() => {
+  if (process.env.ALLOW_RESET === "false") throw new Error("Reset is turned off on this server");
+  resetDb(); resetSessions();
+  return { ok: true };
+}));
+
+const port = Number(process.env.PORT ?? 3000);
+app.listen(port, () => console.log(`Mai Shago running on http://localhost:${port} (${llmEnabled() ? "Claude" : "offline mode"})`));

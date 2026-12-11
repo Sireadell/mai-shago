@@ -1,0 +1,110 @@
+# Mai Shago — Agent Stack 48 plan
+
+Mai Shago ("shopkeeper" in Hausa) is an AI agent for Nigerian provision stores. It reads supplier price lists
+(WhatsApp text, screenshots, photos of handwritten lists), works out margin-safe selling prices, tracks stock and
+sales, and answers the owner's questions. The owner approves every price change. The agent cannot change one.
+
+## 1. What the judges score, and how we hit each point
+
+Sources: the event page and lablab's rule book, read 11 Dec 2026.
+
+| Judging point | Where it comes from | How Mai Shago scores |
+|---|---|---|
+| Technical execution / Application of technology | Event page; rule book (demo video with all features, working link, good GitHub) | Claude tool-use agent with vision, 13 tools, deterministic pricing engine, SQLite, MCP server, eval harness with measured accuracy, live demo link, clean public repo with commits all after kickoff |
+| Innovation / Originality | Event page; rule book (novel approach, competitive analysis) | Turns the supplier's WhatsApp message itself into the input. Price guard that protects margin in an inflationary market. Approval gate built into the architecture, not a prompt |
+| Practical utility / Business value | Event page; rule book (market, revenue, scale) | Real daily pain for millions of small shops; works on a cheap phone; pricing and distribution model in slides |
+| Demonstrated functionality | Event page | Live link with seeded realistic shop, 4-minute video showing every feature |
+| Human+Tech requirements | Human+Tech track | Clear human need; human keeps the decision; better than notebook/Excel; adoption path via wholesalers and WhatsApp |
+| Presentation | Rule book (under 5 min, problem/solution/value, market, revenue, future plans, competition) | Slides PDF + video script cover each of these |
+
+## 2. Track and prizes
+
+- Enter the **Human+Tech Week** track (Future of Work & Human Agency, and Human+AI Collaboration & Trust). Its prize, the
+  $399 summit ticket, is the one this project fits best. Main tracks share no cash pool; the prizes are partner prizes.
+- Optional extra chances (each needs your account and your yes):
+  - **BoxLite prizes** ($200/$100/$50 credits): host the live demo on BoxLite Cloud instead of Render.
+  - **Wellknown prize** (free year of Wellknown Build): list Mai Shago's MCP server in the Wellknown index so other agents can find it.
+
+## 3. Architecture
+
+```
+ Owner (phone browser / PWA)          Other AI agents (Claude Desktop, Claude Code, ...)
+        |  chat, photo, approve                    |  MCP (stdio)
+        v                                          v
+ Express API  ──── /api/proposals/:id/decision  (the ONLY route that changes a price)
+        |
+ Claude agent loop (Opus 5.5, tool use + vision, refusal fallback)
+        |  calls
+ Shop tools (13) ── pricing engine (deterministic) ── SQLite (products, sales, restocks,
+                                                        price lists, proposals, audit log)
+ Offline fallback (rule-based) keeps the demo alive with no API key
+```
+
+Design choices that matter for judges:
+- **The LLM reads; code decides the numbers.** Claude extracts items, pack sizes and prices and matches them to the
+  catalogue. The pricing engine computes unit cost, target-margin price and rounding (₦10/₦50/₦100 steps). Every number
+  the agent states comes from a tool result.
+- **Human approval is enforced, not requested.** There is no approve tool for the agent or over MCP. Prices change only
+  through the owner's button. Every action is in the audit log with who did it.
+- **Ask when unsure.** Low-confidence matches, assumed pack sizes and unknown items are flagged on the approval card.
+
+## 4. Features
+
+Built tonight (working):
+1. Price list in: paste text, or photo/screenshot (Claude vision).
+2. Price proposals with flags: selling at a loss, big cost jump, margin below target, check pack size, not in catalogue.
+3. Approval screen: edit the price, see the new margin live, approve or keep the old price.
+4. Stock: days of cover, low-stock alerts, suggested order in supplier packs, record sale/delivery.
+5. Questions in plain words: profit by product and period, slow items, what to reorder. English, Pidgin, Hausa.
+6. MCP server with the same tools.
+7. Audit log and demo reset.
+
+Adding Friday night / Saturday (the "sophistication" layer):
+8. **Restock planner under a cash budget**: "I have ₦150,000, what should I buy?" Picks whole cartons that give the
+   most profit per naira without overstocking slow items.
+9. **Supplier comparison and price history**: keep every supplier's list; "who is cheapest for Peak?"; show how a
+   product's cost moved over time (inflation tracker).
+10. **Impact before you approve**: each card shows how much more (or less) profit per week the new price makes at
+    current sales.
+11. **End-of-day brief**: sales, profit, low stock and what waits for approval, in one message.
+12. **Evaluation harness**: about 12 test price lists (clean, messy WhatsApp, Pidgin, screenshot, handwritten photo) with
+    expected answers. The README reports extraction and matching accuracy.
+
+Not doing (and why): real WhatsApp Business API needs Meta business verification, which won't happen in 48 hours. The
+demo uses WhatsApp screenshots as input instead, which is what shop owners already do. It goes on the roadmap.
+
+## 5. Demo video script (about 4 minutes)
+
+1. 0:00 Problem: naira prices change weekly; small shops reprice by memory and lose margin.
+2. 0:30 Forward a WhatsApp screenshot of a supplier's list. Agent reads 9 lines, flags Power Oil sold at a loss and an
+   unknown item.
+3. 1:20 Approvals: edit one price, approve the rest, keep one. Show weekly profit impact.
+4. 2:00 Ask in Pidgin "how much I gain for Indomie this week?"; then "I get ₦150k, wetin I go buy?"
+5. 2:50 Audit log; same tools used from Claude Desktop over MCP.
+6. 3:20 Slides: architecture, market, pricing, roadmap.
+
+## 6. Submission checklist
+
+| Item | Who |
+|---|---|
+| Title, short and long description, tags, architecture text | Claude drafts |
+| Track: Human+Tech Week | You pick on the form |
+| Public GitHub repo | Needs GitHub connected, then Claude pushes |
+| Live demo URL | Claude prepares deploy; your yes and account (Render or BoxLite) |
+| Video MP4 | Claude writes the script; you record |
+| Slides PDF, cover image 16:9 | Claude makes |
+| Submit on lablab | You, by Sunday 2 PM Lagos (hard close 4 PM) |
+
+## 7. Schedule (Lagos time)
+
+- Fri 7 PM – 1 AM: core (done), then planner, supplier comparison, impact, brief.
+- Sat 8 AM – 12 PM: eval harness, sample screenshots/photos, MCP test, UI polish.
+- Sat 12 – 4 PM: GitHub push, deploy, README with architecture and eval results.
+- Sat 4 – 9 PM: slides PDF, cover image, final script. You record the video Saturday night.
+- Sun 8 AM – 12 PM: fixes and a full run-through. Sun by 2 PM: you submit.
+
+## 8. Rules we are keeping
+
+- All code written after kickoff (Fri 5 PM Lagos). The repo history shows it. Price Keeper is the idea's background only;
+  no code reused.
+- Public repo, working link, video, slides, as the rule book requires.

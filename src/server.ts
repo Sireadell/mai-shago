@@ -77,5 +77,10 @@ app.post("/api/reset", wrap(() => {
   return { ok: true };
 }));
 
-const port = Number(process.env.PORT ?? 3000);
-app.listen(port, () => console.log(`Mai Shago running on http://localhost:${port} (${providerLabel()})`));
+// On Vercel the app runs as a function, so it is exported instead of listening.
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT ?? 3000);
+  app.listen(port, () => console.log(`Mai Shago running on http://localhost:${port} (${providerLabel()})`));
+}
+
+export default app;

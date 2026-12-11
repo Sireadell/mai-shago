@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { CATALOG, CATEGORY_MARGINS } from "./catalog.js";
 
-const DB_PATH = process.env.DB_PATH ?? path.join(process.cwd(), "data", "shop.db");
+// Vercel functions can only write to /tmp; the demo reseeds itself there when empty.
+const DB_PATH = process.env.DB_PATH
+  ?? (process.env.VERCEL ? "/tmp/shop.db" : path.join(process.cwd(), "data", "shop.db"));
 
 let db: Database.Database | null = null;
 

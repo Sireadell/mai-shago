@@ -76,7 +76,7 @@ s = slide("Reorder best sellers before they run out.", "Restock alerts")
 card(s, 0.7, 2.0, 3.9, 3.3, "How fast it sells", ["Sales per day this week vs the 3 weeks before. 30% faster or more counts as selling fast."], 22, 16)
 card(s, 4.75, 2.0, 3.9, 3.3, "Days left vs delivery", ["Stock ÷ pace = days left. Alert when that won't cover the supplier's lead time plus a safety buffer."], 22, 16)
 card(s, 8.8, 2.0, 3.9, 3.3, "What to order", ["Whole cartons for 14 days, the cost, the last day to order, and one line saying why."], 22, 16)
-text(s, 0.7, 5.6, 12, 1, "Shown the moment the app opens, on the Stock screen and in the daily brief. December demo: Milo and Malta sell about twice as fast as usual and get flagged days before a fixed reorder level would notice.", 17, MUTED)
+text(s, 0.7, 5.6, 12, 1, "Shown the moment the app opens, on the Stock screen and in the daily brief. Real Bauchi shop data: Milo sachets and Malt sell much faster than usual in December and get flagged days before a fixed reorder level would notice.", 17, MUTED)
 
 # 4 architecture
 s = slide("The model reads. Code counts. The owner decides.", "How it works")

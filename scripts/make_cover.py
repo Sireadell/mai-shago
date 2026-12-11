@@ -13,8 +13,8 @@ d.text((120, 820), "Restock alerts  ·  MCP  ·  English, Pidgin, Hausa", font=f
 x, y = 1290, 230
 d.rounded_rectangle([x, y, x + 500, y + 620], radius=40, fill=PANEL, outline=(60, 60, 66), width=3)
 d.text((x + 40, y + 45), "Approve price?", font=f("Bold", 34), fill=GOLD)
-d.text((x + 40, y + 110), "Indomie Chicken 70g", font=f("Bold", 32), fill=WHITE)
-for i, (k, v) in enumerate([("Unit cost", "₦262 → ₦280"), ("Your price", "₦300"), ("New price", "₦320"), ("Margin", "12.5%"), ("Profit a week", "+₦2,100")]):
+d.text((x + 40, y + 110), "Indomie Super Chicken 120g", font=f("Bold", 32), fill=WHITE)
+for i, (k, v) in enumerate([("Unit cost", "₦332 → ₦350"), ("Your price", "₦350"), ("New price", "₦370"), ("Margin", "5.4%"), ("Profit a week", "+₦840")]):
     yy = y + 180 + i * 62
     d.text((x + 40, yy), k, font=f("Regular", 28), fill=MUTED)
     d.text((x + 460, yy), v, font=f("SemiBold", 28), fill=WHITE, anchor="ra")

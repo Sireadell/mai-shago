@@ -52,7 +52,7 @@ s = prs.slides.add_slide(BLANK); bg(s)
 text(s, 0.9, 1.7, 11, 0.5, "AGENT STACK 48  ·  HUMAN+TECH WEEK TRACK", 14, GOLD, True)
 text(s, 0.9, 2.3, 11.5, 1.3, "Mai Shago", 72, WHITE, True)
 text(s, 0.9, 3.6, 11, 1.2, "The AI shopkeeper that reprices your store.\nYou approve every change.", 28, WHITE)
-text(s, 0.9, 5.4, 11, 0.5, "Built on Claude  ·  MCP  ·  for Nigerian provision stores", 16, MUTED)
+text(s, 0.9, 5.4, 11, 0.5, "Runs free on Gemini  ·  MCP  ·  for Nigerian provision stores", 16, MUTED)
 
 # 2 problem
 s = slide("Costs move every few weeks. Shop prices don't keep up.", "The problem")
@@ -65,14 +65,21 @@ footer(s, "Sources: NBS / SMEDAN MSME survey 2020 (39,654,385 MSMEs); NBS CPI Oc
 # 3 solution
 s = slide("Forward the list. Check the suggestions. Approve.", "The solution")
 steps = [("1  Forward", "Send the supplier's list: pasted text, a WhatsApp screenshot or a photo of paper. English, Pidgin or Hausa."),
-         ("2  Mai Shago prices it", "Claude reads each line and matches products. Code works out unit cost from the pack and a price at your target margin."),
+         ("2  Mai Shago prices it", "The AI reads each line and matches products. Code works out unit cost from the pack and a price at your target margin."),
          ("3  You decide", "See each new price, its margin and weekly profit change. Edit it, approve it or keep the old one.")]
 for i, (t, b) in enumerate(steps):
     card(s, 0.7 + i * 4.15, 2.1, 3.9, 3.2, t, [b], 22, 16)
-text(s, 0.7, 5.6, 12, 1, "Also: profit by product and day, low-stock alerts, “I get ₦150k, wetin I go buy?” restock plans, cheapest supplier, end-of-day brief.", 17, MUTED)
+text(s, 0.7, 5.6, 12, 1, "Also: restock alerts before best sellers run out, “I get ₦150k, wetin I go buy?” restock plans, cheapest supplier, end-of-day brief.", 17, MUTED)
+
+# 3b restock alerts
+s = slide("Reorder best sellers before they run out.", "Restock alerts")
+card(s, 0.7, 2.0, 3.9, 3.3, "How fast it sells", ["Sales per day this week vs the 3 weeks before. 30% faster or more counts as selling fast."], 22, 16)
+card(s, 4.75, 2.0, 3.9, 3.3, "Days left vs delivery", ["Stock ÷ pace = days left. Alert when that won't cover the supplier's lead time plus a safety buffer."], 22, 16)
+card(s, 8.8, 2.0, 3.9, 3.3, "What to order", ["Whole cartons for 14 days, the cost, the last day to order, and one line saying why."], 22, 16)
+text(s, 0.7, 5.6, 12, 1, "Shown the moment the app opens, on the Stock screen and in the daily brief. December demo: Milo and Malta sell about twice as fast as usual and get flagged days before a fixed reorder level would notice.", 17, MUTED)
 
 # 4 architecture
-s = slide("Claude reads. Code counts. The owner decides.", "How it works")
+s = slide("The model reads. Code counts. The owner decides.", "How it works")
 def node(x, y, w, h, t, sub="", line=GOLD):
     box(s, x, y, w, h, line=line)
     text(s, x + 0.15, y + 0.12, w - 0.3, 0.5, t, 16, GOLD, True, PP_ALIGN.CENTER)
@@ -80,26 +87,26 @@ def node(x, y, w, h, t, sub="", line=GOLD):
 node(0.7, 2.0, 3.2, 1.2, "Owner's phone", "chat · photo · approve")
 node(9.4, 2.0, 3.2, 1.2, "Other AI agents", "Claude Desktop, Claude Code via MCP")
 node(0.7, 3.7, 3.2, 1.4, "Approval endpoint", "the ONLY way a price changes; owner's button", RED)
-node(4.4, 2.0, 4.5, 1.4, "Claude Opus 5.5 agent", "tool use · vision · refusal fallback · Pidgin & Hausa")
-node(4.4, 3.8, 4.5, 1.2, "13 shared tools", "same set in the app and over MCP")
-node(4.4, 5.35, 4.5, 1.2, "Pricing & planning code", "unit cost · margin · ₦ rounding · restock maths")
+node(4.4, 2.0, 4.5, 1.4, "Agent: Gemini free tier", "or Claude by setting · tool use · vision · Pidgin & Hausa")
+node(4.4, 3.8, 4.5, 1.2, "14 shared tools", "same set in the app and over MCP")
+node(4.4, 5.35, 4.5, 1.2, "Pricing & planning code", "unit cost · margin · ₦ rounding · restock alerts")
 node(9.4, 3.8, 3.2, 2.75, "SQLite", "products · sales · restocks · supplier quotes · proposals · audit log")
 for (x1, y1, x2, y2) in [(3.9, 2.6, 4.4, 2.6), (8.9, 2.6, 9.4, 2.6), (6.65, 3.4, 6.65, 3.8), (6.65, 5.0, 6.65, 5.35), (8.9, 4.4, 9.4, 4.4), (8.9, 5.95, 9.4, 5.95), (2.3, 3.2, 2.3, 3.7)]:
     c = s.shapes.add_connector(1, Inches(x1), Inches(y1), Inches(x2), Inches(y2)); c.line.color.rgb = MUTED; c.line.width = Pt(1.5)
-footer(s, "TypeScript · Express · better-sqlite3 · Anthropic SDK · MCP SDK. Offline rules-only mode when no API key is set.")
+footer(s, "TypeScript · Express · better-sqlite3 · Gemini API · Anthropic SDK · MCP SDK. Offline rules-only mode when no API key is set.")
 
 # 5 human in control
 s = slide("The human stays in charge, by design.", "Human + AI trust")
 card(s, 0.7, 2.0, 5.9, 2.0, "No approve tool exists", ["The agent and MCP clients can only propose. A test fails the build if a price-changing tool is ever added."], 20, 15)
 card(s, 6.75, 2.0, 5.9, 2.0, "It says when to look closer", ["Selling at a loss now · cost up over 15% · odd pack size · item not stocked · low-confidence match."], 20, 15)
-card(s, 0.7, 4.25, 5.9, 2.0, "Every number comes from code", ["Claude never does the maths in its head. Margins, rounding and restock plans are deterministic and testable."], 20, 15)
+card(s, 0.7, 4.25, 5.9, 2.0, "Every number comes from code", ["The model never does the maths in its head. Margins, rounding and restock plans are deterministic and testable."], 20, 15)
 card(s, 6.75, 4.25, 5.9, 2.0, "Everything is logged", ["Each sale, delivery, price list and decision is recorded with who did it: owner, agent or system."], 20, 15)
 
 # 6 accuracy
 s = slide("Measured, not guessed.", "Evaluation")
 card(s, 0.7, 2.0, 5.9, 3.0, "14-case price-list test set", ["Clean lists, emoji WhatsApp messages, “18.4k” prices, per-piece prices, tables, Pidgin, Hausa, “was/now” lines, look-alike brands, items not stocked, a screenshot and a paper photo."], 20, 15)
 card(s, 6.75, 2.0, 2.85, 3.0, "89.7%", ["lines right with rules only (35/39), 0 wrong matches"], 34, 14)
-card(s, 9.75, 2.0, 2.9, 3.0, "With Claude", ["same 14 cases, including the photos. Results: docs/EVAL.md"], 28, 14)
+card(s, 9.75, 2.0, 2.9, 3.0, "With Gemini", ["same 14 cases, photos included, run on the live demo. Results: docs/EVAL.md"], 28, 14)
 text(s, 0.7, 5.3, 12, 1, "A line counts as right only when it matches the right product and the unit cost is within 1.5%, or an unknown item is correctly left unmatched. Run it yourself: npm run eval.", 16, MUTED)
 
 # 7 market & money

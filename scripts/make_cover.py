@@ -8,7 +8,7 @@ d.text((120, 300), "AGENT STACK 48  ·  HUMAN+TECH WEEK", font=f("Bold", 34), fi
 d.text((112, 360), "Mai Shago", font=f("Bold", 170), fill=WHITE)
 d.text((120, 590), "The AI shopkeeper that reprices your store.", font=f("Regular", 52), fill=WHITE)
 d.text((120, 660), "You approve every change.", font=f("Regular", 52), fill=GOLD)
-d.text((120, 820), "Claude  ·  MCP  ·  English, Pidgin, Hausa", font=f("Regular", 34), fill=MUTED)
+d.text((120, 820), "Restock alerts  ·  MCP  ·  English, Pidgin, Hausa", font=f("Regular", 34), fill=MUTED)
 # phone-style approval card
 x, y = 1290, 230
 d.rounded_rectangle([x, y, x + 500, y + 620], radius=40, fill=PANEL, outline=(60, 60, 66), width=3)

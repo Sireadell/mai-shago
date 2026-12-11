@@ -11,11 +11,12 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: ANTHROPIC_API_KEY
+      # Paste your free Gemini key in the Render dashboard when asked (it is never stored in the repo).
+      - key: GEMINI_API_KEY
         sync: false
-      - key: MODEL
-        value: claude-opus-5-5
-      - key: EFFORT
-        value: medium
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-4-hydrogen
       - key: SHOP_NAME
         value: Assad Provisions, Bauchi

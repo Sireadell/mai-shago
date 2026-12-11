@@ -23,7 +23,7 @@
 <section class="stats" id="stats">
   <div class="stat"><span>Today's sales</span><b id="sToday">–</b></div>
   <div class="stat"><span>Profit this week</span><b id="sWeek">–</b></div>
-  <button class="stat link" data-go="stock"><span>Running low</span><b id="sLow">–</b></button>
+  <button class="stat link" data-go="stock"><span>Reorder now</span><b id="sLow">–</b></button>
   <button class="stat link" data-go="approvals"><span>Awaiting you</span><b id="sPending">–</b></button>
 </section>
 
@@ -33,7 +33,7 @@
     <div class="chat" id="chat"></div>
     <div class="chips" id="chips">
       <button data-q="What's my profit on Indomie this week?">Profit on Indomie</button>
-      <button data-q="What's running low? What should I order?">What to reorder</button>
+      <button data-q="What should I restock before it runs out?">What to reorder</button>
       <button data-q="I have ₦150,000. What should I restock?">Restock with ₦150k</button>
       <button data-q="Who sells Peak milk cheapest?">Cheapest supplier</button>
       <button data-q="Give me today's brief">Today's brief</button>
@@ -71,8 +71,9 @@
   <section class="view" id="view-stock">
     <div class="view-head">
       <h2>Stock</h2>
-      <input id="stockSearch" placeholder="Search products" />
     </div>
+    <div class="alerts" id="alerts"></div>
+    <input id="stockSearch" class="search" placeholder="Search products" />
     <div id="stockList"></div>
   </section>
 

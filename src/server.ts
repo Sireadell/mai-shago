@@ -6,6 +6,7 @@ import * as shop from "./shop.js";
 import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
 import { runTool } from "./tools.js";
 import * as insights from "./insights.js";
+import { provider, providerLabel } from "./llm.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -20,15 +21,17 @@ const wrap = (fn: (req: express.Request, res: express.Response) => unknown) =>
     catch (e: any) { console.error(e); res.status(400).json({ error: e?.message ?? String(e) }); }
   };
 
-app.get("/api/health", wrap(() => ({ ok: true, llm: llmEnabled() ? "claude" : "offline" })));
+app.get("/api/health", wrap(() => ({ ok: true, llm: provider(), model: providerLabel() })));
 app.get("/api/overview", wrap(() => {
   const today = shop.salesSummary("today");
   const week = shop.salesSummary("this_week");
   return {
     shop_name: shop.shopName(),
-    mode: llmEnabled() ? "claude" : "offline",
+    mode: provider(),
     today: today.totals, week: week.totals,
     low_stock: shop.lowStock().length,
+    restock_alerts: insights.restockAlerts().count,
+    lead_time_days: shop.leadTimeDays(),
     pending: shop.listProposals("pending").length,
   };
 }));
@@ -37,6 +40,12 @@ app.get("/api/low-stock", wrap(() => shop.lowStock()));
 app.get("/api/proposals", wrap((req) => shop.listProposals((req.query.status as any) ?? "pending").map((p) => ({ ...p, impact: insights.proposalImpact(p) }))));
 app.get("/api/brief", wrap(() => insights.dailyBrief()));
 app.get("/api/restock-plan", wrap((req) => insights.planRestock(Number(req.query.budget ?? 150000), Number(req.query.cover_days ?? 14))));
+app.get("/api/restock-alerts", wrap(() => insights.restockAlerts()));
+app.put("/api/settings/lead-time", wrap((req) => {
+  const days = Number(req.body?.days);
+  if (!Number.isFinite(days)) throw new Error("days must be a number");
+  return { lead_time_days: shop.setLeadTimeDays(days) };
+}));
 app.get("/api/supplier-prices", wrap((req) => insights.supplierPrices(String(req.query.product ?? ""))));
 app.get("/api/activity", wrap(() => shop.recentEvents(40)));
 
@@ -69,4 +78,4 @@ app.post("/api/reset", wrap(() => {
 }));
 
 const port = Number(process.env.PORT ?? 3000);
-app.listen(port, () => console.log(`Mai Shago running on http://localhost:${port} (${llmEnabled() ? "Claude" : "offline mode"})`));
+app.listen(port, () => console.log(`Mai Shago running on http://localhost:${port} (${providerLabel()})`));

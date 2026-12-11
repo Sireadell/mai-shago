@@ -90,3 +90,13 @@ menu .ghost{margin:0;background:none;color:var(--muted);border:1px solid var(--l
 .row.impact{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .row .iv{font-size:13px;text-align:right}
 .row .iv span.up{color:var(--red)}.row .iv span.down{color:var(--green)}
+/* restock alerts */
+.alerts{margin-bottom:8px}
+.alerts-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.alerts-head h3{margin:4px 0 8px;font-size:15.5px;color:var(--gold2)}
+.lead{font-size:12.5px;color:var(--muted)}
+.lead input{width:46px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 6px;margin:0 4px}
+.alert-card .m{color:var(--muted);font-size:12.5px;margin:4px 0 6px}
+.alert-card .row b{font-weight:600}
+.search{width:100%;margin:6px 0 12px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px}
+.msg.alert{border:1px solid var(--gold)}

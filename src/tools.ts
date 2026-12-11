@@ -3,6 +3,7 @@
 // the owner approves them in the app (see decideProposal in shop.ts).
 import * as shop from "./shop.js";
 import * as insights from "./insights.js";
+import { provider } from "./llm.js";
 
 type JsonSchema = Record<string, unknown>;
 export type ToolDef = { name: string; description: string; input_schema: JsonSchema; run: (input: any, actor: "agent" | "owner") => unknown };
@@ -88,7 +89,7 @@ export const TOOLS: ToolDef[] = [
       required: ["supplier", "source", "items"], additionalProperties: false,
     },
     run: ({ items, supplier, source }, actor) => {
-      const r = shop.createPriceBatch(items, { source: source ?? "text", supplier: supplier ?? undefined, extracted_by: "claude", actor: actor === "owner" ? "owner" : "agent" });
+      const r = shop.createPriceBatch(items, { source: source ?? "text", supplier: supplier ?? undefined, extracted_by: provider(), actor: actor === "owner" ? "owner" : "agent" });
       return {
         note: "Proposals created. They are NOT applied. The owner must approve each one on the Approvals screen.",
         proposals: r.proposals.map((p) => ({
@@ -118,6 +119,16 @@ export const TOOLS: ToolDef[] = [
     run: ({ budget, cover_days }) => insights.planRestock(budget, cover_days ?? 14),
   },
   {
+    name: "restock_alerts",
+    description: "What to reorder now, before it runs out. Compares each item's sales over the last 7 days with the week before, works out how many days of stock are left, and flags items that won't last the supplier's lead time plus a safety buffer. Items selling clearly faster than last week are flagged earlier. Each alert has urgency (order_today, selling_fast, order_soon), days left, the date to order by, a suggested order in supplier packs, its cost, and a one-line reason. Use for 'what should I restock?', 'what's selling fast?', or proactively in a daily summary.",
+    input_schema: {
+      type: "object",
+      properties: { lead_time_days: { type: ["integer", "null"], description: "Days from ordering to stock on the shelf. Null uses the shop's saved setting." } },
+      required: ["lead_time_days"], additionalProperties: false,
+    },
+    run: ({ lead_time_days }) => insights.restockAlerts(lead_time_days == null ? {} : { leadTimeDays: lead_time_days }),
+  },
+  {
     name: "supplier_prices",
     description: "Every supplier quote seen for a product: cheapest supplier now, each supplier's latest unit cost, and how much the cost has moved since the first quote (inflation). Use for 'who sells Peak cheapest?' or 'how much has Indomie gone up?'.",
     input_schema: { type: "object", properties: { product: { type: "string" } }, required: ["product"], additionalProperties: false },
@@ -125,7 +136,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "daily_brief",
-    description: "End-of-day summary: sales and profit today vs yesterday and this week, top earners, what's running low, price changes waiting for the owner, and slowest items.",
+    description: "End-of-day summary: sales and profit today vs yesterday and this week, top earners, restock alerts (what to reorder before it runs out), price changes waiting for the owner, and slowest items.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
     run: () => insights.dailyBrief(),
   },

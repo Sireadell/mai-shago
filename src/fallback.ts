@@ -98,7 +98,7 @@ export function offlineReply(text: string, image?: ImageInput): AgentReply {
     trace.push({ tool: "daily_brief", input: {}, ok: true, summary: naira(b.today.profit) });
     return reply(`Today: ${naira(b.today.revenue)} sales, ${naira(b.today.profit)} profit (yesterday ${naira(b.yesterday.profit)}).\n` +
       `This week so far: ${naira(b.this_week.profit)} profit. Top: ${b.top_earners_this_week.map((t) => t.name).join(", ")}.\n` +
-      (b.running_low.length ? `Running low: ${b.running_low.map((l) => l.name).join(", ")}.\n` : "") +
+      (b.restock_alerts.length ? `Reorder soon: ${b.restock_alerts.map((l) => `${l.name} (${l.days_left} days left)`).join(", ")}.\n` : "") +
       (b.price_changes_waiting ? `${b.price_changes_waiting} price changes wait for you.` : "No price changes waiting."));
   }
 
@@ -108,12 +108,14 @@ export function offlineReply(text: string, image?: ImageInput): AgentReply {
     return reply("Slowest items (last 3 weeks):\n" + s.slice(0, 5).map((x) => `- ${x.name}: ${x.units_sold} sold, ${x.stock_qty} on shelf, ${naira(x.cash_tied_up)} tied up`).join("\n"));
   }
 
-  if (/low|finish|run(ning)? out|reorder|restock|what (should|to) (i )?(buy|order)/.test(q)) {
-    const s = shop.lowStock();
-    trace.push({ tool: "stock_levels", input: { only_low: true }, ok: true, summary: `${s.length} low items` });
-    if (s.length === 0) return reply("Nothing is running low right now.");
-    const total = s.reduce((a, x) => a + x.estimated_cost, 0);
-    return reply(`${s.length} items are running low. Suggested order (about ${naira(total)}):\n` + s.slice(0, 8).map((x) => `- ${x.name}: ${x.stock_qty} left (~${x.days_of_cover ?? "?"} days). Order ${x.suggested_order}`).join("\n"));
+  if (/low|finish|run(ning)? out|reorder|restock|alert|selling (fast|well)|what (should|to) (i )?(buy|order)/.test(q)) {
+    const lead = q.match(/(?:supplier|delivery|lead time)[^0-9]{0,20}(\d{1,2})\s*days?/);
+    const r = insights.restockAlerts(lead ? { leadTimeDays: Number(lead[1]) } : {});
+    trace.push({ tool: "restock_alerts", input: { lead_time_days: lead ? Number(lead[1]) : null }, ok: true, summary: `${r.count} alerts` });
+    if (r.count === 0) return reply(`Nothing needs reordering yet. Everything has more than ${r.lead_time_days + 3} days of stock at the current pace.`);
+    const label = { order_today: "Order today", selling_fast: "Selling fast", order_soon: "Order soon" } as const;
+    return reply(`${r.count} items to reorder (about ${naira(r.total_cost)}), supplier lead time ${r.lead_time_days} days:\n` +
+      r.alerts.slice(0, 8).map((a) => `- ${label[a.urgency]}: ${a.name}. ${a.stock_qty} left, ${a.days_left < 1.5 ? "about a day" : `about ${Math.round(a.days_left)} days`}. Order ${a.suggested_order} by ${a.order_by}.`).join("\n"));
   }
 
   if (/profit|sales|sold|revenue|made|gain|how (did|was)/.test(q)) {
@@ -129,5 +131,5 @@ export function offlineReply(text: string, image?: ImageInput): AgentReply {
     return reply(`${what}, ${r.period}: sold ${r.totals.units} units for ${naira(r.totals.revenue)}. Profit ${naira(r.totals.profit)} (${pct(r.totals.margin)} margin).`);
   }
 
-  return reply("I can read a supplier price list (one item per line), tell you your profit (\"profit on Indomie this week\"), what's running low, or what's selling slowly.");
+  return reply("I can read a supplier price list (one item per line), tell you your profit (\"profit on Indomie this week\"), what to reorder before it runs out, or what's selling slowly.");
 }

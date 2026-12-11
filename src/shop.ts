@@ -21,6 +21,20 @@ export function targetMargin(category: string): number {
   return m[category] ?? 0.15;
 }
 
+/** Days between ordering from the supplier and the stock being on the shelf. Owner can change it. */
+export function leadTimeDays(): number {
+  const row = getDb().prepare("SELECT value FROM settings WHERE key='lead_time_days'").get() as { value: string } | undefined;
+  const n = row ? Number(row.value) : 2;
+  return Number.isFinite(n) && n >= 0 ? n : 2;
+}
+
+export function setLeadTimeDays(days: number) {
+  const d = Math.max(0, Math.min(30, Math.round(days)));
+  getDb().prepare("INSERT OR REPLACE INTO settings(key, value) VALUES ('lead_time_days', ?)").run(String(d));
+  logEvent("setting", `Supplier lead time set to ${d} day${d === 1 ? "" : "s"}`, "owner");
+  return d;
+}
+
 export function logEvent(kind: string, detail: string, actor: "owner" | "agent" | "system") {
   getDb().prepare("INSERT INTO events(kind, detail, actor) VALUES (?,?,?)").run(kind, detail, actor);
 }

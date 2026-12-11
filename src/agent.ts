@@ -2,24 +2,25 @@ import Anthropic from "@anthropic-ai/sdk";
 import { TOOLS, runTool } from "./tools.js";
 import * as shop from "./shop.js";
 import { offlineReply } from "./fallback.js";
+import { provider, CLAUDE_MODEL } from "./llm.js";
+import { chatGemini, resetGeminiSessions } from "./gemini.js";
 
-const MODEL = process.env.MODEL ?? "claude-opus-5-5";
 const EFFORT = (process.env.EFFORT ?? "medium") as "low" | "medium" | "high";
 const MAX_STEPS = 8;
 const MAX_HISTORY = 40;
 
-export const llmEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+export const llmEnabled = () => provider() !== "offline";
 let client: Anthropic | null = null;
 const getClient = () => (client ??= new Anthropic());
 
 export type TraceStep = { tool: string; input: unknown; ok: boolean; summary: string };
-export type AgentReply = { text: string; trace: TraceStep[]; mode: "claude" | "offline"; proposals_created: number };
+export type AgentReply = { text: string; trace: TraceStep[]; mode: "gemini" | "claude" | "offline"; proposals_created: number };
 export type ImageInput = { media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; data: string };
 
 // Short-lived chat memory per browser session (demo scale; resets on restart).
 const sessions = new Map<string, Anthropic.Beta.Messages.BetaMessageParam[]>();
 
-function systemPrompt(): string {
+export function systemPrompt(): string {
   const now = new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   return `You are Mai Shago, the shop assistant for "${shop.shopName()}", a provision store in northern Nigeria that sells retail and small wholesale.
 It is ${now} (Lagos time). Money is in naira; write amounts like ₦12,500.
@@ -27,6 +28,7 @@ It is ${now} (Lagos time). Money is in naira; write amounts like ₦12,500.
 Your job:
 - Read supplier price lists (pasted WhatsApp messages or photos) and call propose_price_updates with every priced line. Work out pack sizes from the text (e.g. "ctn", "x40", "bag of 20"). Match lines to the catalogue below by id only when brand AND size agree.
 - Answer the owner's questions about sales, profit, stock, slow items and what to reorder, using the tools. Never guess a number: every figure you state must come from a tool result.
+- For "what should I restock?" use restock_alerts: it flags items that will run out before the supplier can deliver, including fast sellers that still look fine. Say what to order, how much and by when. If the owner names a budget, use plan_restock instead.
 - Record sales or deliveries only when the owner clearly reports them.
 
 Rules:
@@ -45,7 +47,9 @@ function summarize(result: unknown): string {
 }
 
 export async function chat(sessionId: string, text: string, image?: ImageInput): Promise<AgentReply> {
-  if (!llmEnabled()) return offlineReply(text, image);
+  const p = provider();
+  if (p === "offline") return offlineReply(text, image);
+  if (p === "gemini") return chatGemini(sessionId, systemPrompt(), text, image);
 
   const history = sessions.get(sessionId) ?? [];
   const content: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];
@@ -60,7 +64,7 @@ export async function chat(sessionId: string, text: string, image?: ImageInput):
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await getClient().beta.messages.create({
-      model: MODEL,
+      model: CLAUDE_MODEL(),
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -112,4 +116,4 @@ export async function chat(sessionId: string, text: string, image?: ImageInput):
   return { text: finalText || "Done.", trace, mode: "claude", proposals_created: proposals };
 }
 
-export function resetSessions() { sessions.clear(); }
+export function resetSessions() { sessions.clear(); resetGeminiSessions(); }

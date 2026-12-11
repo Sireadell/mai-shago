@@ -25,6 +25,7 @@ const port = (server.address() as any).port;
 process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${port}`;
 process.env.ANTHROPIC_API_KEY = "test-key";
 delete process.env.ANTHROPIC_AUTH_TOKEN;
+process.env.LLM_PROVIDER = "claude";
 
 const { chat } = await import("../src/agent.js");
 const r = await chat("s1", "profit on indomie this week?");

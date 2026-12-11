@@ -12,7 +12,7 @@
     "dev": "tsx watch src/server.ts",
     "mcp": "tsx src/mcp.ts",
     "seed": "tsx src/seed-cli.ts",
-    "test": "tsx test/smoke.ts && tsx test/agent-loop.ts",
+    "test": "tsx test/smoke.ts && tsx test/agent-loop.ts && tsx test/gemini-loop.ts",
     "typecheck": "tsc --noEmit",
     "eval": "tsx test/eval.ts"
   },

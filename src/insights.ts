@@ -42,12 +42,16 @@ export function planRestock(budget: number, coverDays = 14) {
   };
   const unitsBought = (id: number) => plan.get(id)?.units ?? 0;
 
-  // 1) urgent
-  const urgent = items.filter((s) => s.low).sort((a, b) => (a.days_of_cover ?? 0) - (b.days_of_cover ?? 0));
+  // 1) urgent: anything with a restock alert (running out within lead time + buffer, or selling faster),
+  // plus anything under its reorder level; soonest to run out first
+  const alertDays = new Map(restockAlerts({ coverDays }).alerts.map((a) => [a.id, a.days_left]));
+  const urgent = items
+    .filter((s) => s.low || alertDays.has(s.id))
+    .sort((a, b) => (alertDays.get(a.id) ?? a.days_of_cover ?? 0) - (alertDays.get(b.id) ?? b.days_of_cover ?? 0));
   // spread cash: first get every urgent item to a week of stock, then top them up to the full target
   for (const target of [Math.min(7, coverDays), coverDays]) {
     for (const s of urgent) {
-      while (coverAfter(s, unitsBought(s.id)) < target && addPack(s, "running low")) { /* keep adding */ }
+      while (coverAfter(s, unitsBought(s.id)) < target && addPack(s, alertDays.has(s.id) ? "restock alert" : "running low")) { /* keep adding */ }
     }
   }
   // 2) best profit per naira among the rest, capped at coverDays
@@ -92,12 +96,88 @@ export function supplierPrices(productQuery: string) {
   };
 }
 
+/**
+ * Restock alerts: which items to reorder now, before they run out.
+ * For each item: units sold per day over the last 7 days vs the 3 weeks before (the trend), stock left,
+ * and the supplier lead time. An item gets an alert when the stock left won't last the lead time plus a
+ * safety buffer. Items selling clearly faster than last week get a bigger buffer, so fast sellers are
+ * flagged early, before they finish, not after.
+ */
+export function restockAlerts(opts: { leadTimeDays?: number; coverDays?: number } = {}) {
+  const lead = opts.leadTimeDays ?? shop.leadTimeDays();
+  const coverDays = opts.coverDays ?? 14;
+  const now = Date.now();
+  const day = 86_400_000;
+  const sumSince = (fromMs: number, toMs: number) => new Map(
+    (getDb().prepare("SELECT product_id, SUM(qty) AS units FROM sales WHERE sold_at >= ? AND sold_at < ? GROUP BY product_id")
+      .all(new Date(fromMs).toISOString(), new Date(toMs).toISOString()) as Array<{ product_id: number; units: number }>)
+      .map((r) => [r.product_id, r.units]));
+  const recent = sumSince(now - 7 * day, now + 1);
+  const prior = sumSince(now - 28 * day, now - 7 * day); // 3-week baseline, steadier than one week
+
+  type Urgency = "order_today" | "order_soon" | "selling_fast";
+  const alerts = shop.listProducts().flatMap((p) => {
+    const r7 = (recent.get(p.id) ?? 0) / 7;
+    const p7 = (prior.get(p.id) ?? 0) / 21;
+    if (r7 === 0 && p7 === 0) return [];
+    const trend = p7 > 0 ? r7 / p7 : r7 > 0 ? 2 : 1; // 1.5 = selling 50% faster than the week before
+    const speeding = trend >= 1.3 && r7 >= 0.5;
+    // plan on the faster of the two weeks when demand is rising, the 14-day average otherwise
+    const rate = speeding ? r7 : (r7 + p7 * 3) / 4; // speeding: plan on this week's pace; else the 4-week average
+    if (rate <= 0) return [];
+    const daysLeft = p.stock_qty / rate;
+    const buffer = speeding ? 5 : 3; // safety days on top of lead time
+    const window = lead + buffer;
+    if (daysLeft > window) return [];
+    const urgency: Urgency = daysLeft <= lead + 1 ? "order_today" : speeding ? "selling_fast" : "order_soon";
+    const needUnits = Math.max(0, Math.ceil(rate * coverDays) - p.stock_qty);
+    const packs = Math.max(1, Math.ceil(needUnits / p.units_per_pack));
+    const runsOut = new Date(now + daysLeft * day);
+    const orderBy = new Date(Math.max(now, runsOut.getTime() - (lead + 1) * day));
+    const fmt = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+    const dLeft = Math.max(0, Math.round(daysLeft * 10) / 10);
+    const leftText = dLeft < 1.5 ? "about a day" : `about ${Math.round(dLeft)} days`;
+    const fasterText = trend >= 1.9 ? `, about ${Math.round(trend * 10) / 10} times as fast as usual` : `, ${Math.round((trend - 1) * 100)}% faster than usual`;
+    const perDay = Math.round(rate * 10) / 10;
+    const why = [
+      `Selling about ${perDay} ${p.unit}${perDay === 1 ? "" : "s"} a day`,
+      speeding ? fasterText : "",
+      `. ${p.stock_qty} left, so it runs out in ${leftText}`,
+      `, and the supplier takes ${lead} day${lead === 1 ? "" : "s"}.`,
+    ].join("");
+    return [{
+      id: p.id, name: p.name, urgency,
+      sold_per_day_last_7: Math.round(r7 * 10) / 10,
+      sold_per_day_usual: Math.round(p7 * 10) / 10, // average over the 3 weeks before last week
+      trend: Math.round(trend * 100) / 100,
+      stock_qty: p.stock_qty,
+      days_left: Math.round(daysLeft * 10) / 10,
+      runs_out_around: fmt(runsOut),
+      order_by: orderBy.getTime() - now < day / 2 ? "today" : fmt(orderBy),
+      suggested_order: `${packs} × ${p.pack_label}`,
+      suggested_order_units: packs * p.units_per_pack,
+      estimated_cost: round(packs * p.units_per_pack * p.cost_price),
+      profit_at_risk_per_day: round(rate * (p.sell_price - p.cost_price)),
+      why,
+    }];
+  });
+  const rank: Record<Urgency, number> = { order_today: 0, selling_fast: 1, order_soon: 2 };
+  alerts.sort((a, b) => rank[a.urgency] - rank[b.urgency] || a.days_left - b.days_left);
+  return {
+    lead_time_days: lead,
+    cover_days: coverDays,
+    count: alerts.length,
+    total_cost: alerts.reduce((a, x) => a + x.estimated_cost, 0),
+    alerts,
+  };
+}
+
 /** One-message end-of-day summary. */
 export function dailyBrief() {
   const today = shop.salesSummary("today") as any;
   const yesterday = shop.salesSummary("yesterday") as any;
   const week = shop.salesSummary("this_week") as any;
-  const low = shop.lowStock();
+  const alerts = restockAlerts();
   const pending = shop.listProposals("pending");
   const slow = shop.slowMovers(21, 3);
   const top = getDb().prepare(`
@@ -107,7 +187,8 @@ export function dailyBrief() {
     shop: shop.shopName(),
     today: today.totals, yesterday: yesterday.totals, this_week: week.totals,
     top_earners_this_week: top.map((t) => ({ name: t.name, profit: round(t.profit) })),
-    running_low: low.slice(0, 5).map((l) => ({ name: l.name, days_of_cover: l.days_of_cover, suggested_order: l.suggested_order })),
+    restock_alerts: alerts.alerts.slice(0, 6).map((a) => ({ name: a.name, urgency: a.urgency, days_left: a.days_left, order_by: a.order_by, suggested_order: a.suggested_order, why: a.why })),
+    restock_alerts_total: alerts.count,
     price_changes_waiting: pending.length,
     slowest: slow.map((s) => ({ name: s.name, days_of_cover: s.days_of_cover, cash_tied_up: s.cash_tied_up })),
   };

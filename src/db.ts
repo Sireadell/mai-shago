@@ -109,12 +109,15 @@ function poisson(lambda: number, rnd: () => number) {
   return k - 1;
 }
 
+const SURGE: Record<string, number> = { MILO400: 2, MALTA33: 1.8, GINO70: 1.5 };
+
 export function seed(d: Database.Database, days = 30) {
   const rnd = mulberry32(2026);
   const tx = d.transaction(() => {
     const setSetting = d.prepare("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)");
     setSetting.run("shop_name", process.env.SHOP_NAME ?? "Assad Provisions, Bauchi");
     setSetting.run("category_margins", JSON.stringify(CATEGORY_MARGINS));
+    setSetting.run("lead_time_days", "2"); // days from ordering to stock on the shelf
 
     const insP = d.prepare(`INSERT INTO products(sku,name,brand,category,unit,pack_label,units_per_pack,cost_price,sell_price,stock_qty,reorder_level,aliases)
       VALUES (@sku,@name,@brand,@category,@unit,@pack_label,@units_per_pack,@cost,@sell,@stock,@reorder,@aliases)`);
@@ -129,7 +132,9 @@ export function seed(d: Database.Database, days = 30) {
         const boost = dow === 5 || dow === 6 ? 1.35 : dow === 0 ? 0.8 : 1; // Fri/Sat busier
         // today is only partly done
         const share = day === 0 ? Math.min(1, (now.getUTCHours() + 1) / 14) : 1;
-        let units = poisson(item.velocity * boost * share, rnd);
+        // December rush: a few items sell faster over the last week, so restock alerts have a real trend to catch
+        const surge = day <= 6 ? (SURGE[item.sku] ?? 1) : 1;
+        let units = poisson(item.velocity * boost * share * surge, rnd);
         while (units > 0) {
           const q = Math.min(units, 1 + Math.floor(rnd() * Math.min(4, units)));
           units -= q;

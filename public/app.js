@@ -16,8 +16,8 @@ Milo refill 400g ctn 46,800
 Golden Morn 500g ctn x12 30,000
 Thank you sir`;
 
-async function api(path, body) {
-  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+async function api(path, body, method = "POST") {
+  const r = await fetch(path, body ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || "Request failed");
   return j;
@@ -38,11 +38,11 @@ document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.da
 async function loadOverview() {
   const o = await api("/api/overview");
   $("#shopName").textContent = o.shop_name;
-  $("#mode").textContent = o.mode === "claude" ? "Claude agent" : "Offline mode";
-  $("#mode").classList.toggle("on", o.mode === "claude");
+  $("#mode").textContent = o.mode === "gemini" ? "Gemini agent" : o.mode === "claude" ? "Claude agent" : "Offline mode";
+  $("#mode").classList.toggle("on", o.mode !== "offline");
   $("#sToday").textContent = naira(o.today.revenue);
   $("#sWeek").textContent = naira(o.week.profit);
-  $("#sLow").textContent = o.low_stock;
+  $("#sLow").textContent = o.restock_alerts;
   $("#sPending").textContent = o.pending;
   $("#badge").hidden = !o.pending;
   $("#badge").textContent = o.pending;
@@ -63,9 +63,27 @@ const TOOL_LABEL = {
   slow_movers: "checked slow items", record_sale: "recorded a sale", record_restock: "recorded a delivery",
   propose_price_updates: "drafted price changes", pending_price_changes: "checked approvals",
   price_check: "worked out a price", recent_activity: "read the log",
-  plan_restock: "planned a restock", supplier_prices: "compared suppliers", daily_brief: "pulled the day's numbers",
+  plan_restock: "planned a restock", restock_alerts: "checked what to reorder", supplier_prices: "compared suppliers", daily_brief: "pulled the day's numbers",
 };
 bubble("bot", "Sannu! I'm Mai Shago, your shop assistant. Send me your supplier's new price list (paste it or snap a photo) and I'll suggest selling prices that keep your margin. You approve every change.\n\nYou can also ask things like “what's my profit on Indomie this week?”");
+
+// Restock alerts arrive on their own: when the app opens, say what needs ordering before it runs out.
+async function proactiveAlerts() {
+  try {
+    const r = await api("/api/restock-alerts");
+    if (!r.count) return;
+    const today = r.alerts.filter((a) => a.urgency === "order_today");
+    const fast = r.alerts.filter((a) => a.urgency === "selling_fast");
+    const names = (xs) => xs.slice(0, 4).map((a) => esc(a.name)).join(", ");
+    let html = `<b>Restock alert</b><br>`;
+    if (today.length) html += `Order today, these run out before a new delivery would arrive: ${names(today)}.<br>`;
+    if (fast.length) html += `Selling faster than usual, order by ${esc(fast[0].order_by)} so they don't run out: ${names(fast)}.<br>`;
+    html += `<button class="cta" data-go-stock>See the ${r.count} items and what to order</button>`;
+    const b = bubble("bot alert", html);
+    b.querySelector("[data-go-stock]").onclick = () => go("stock");
+  } catch { /* the chat still works without it */ }
+}
+proactiveAlerts();
 
 let pendingImage = null;
 $("#photo").onchange = async (e) => {
@@ -202,9 +220,27 @@ async function loadProposals() {
 
 // ---------- stock ----------
 let stockCache = [];
+const URGENCY = { order_today: ["red", "Order today"], selling_fast: ["gold", "Selling fast"], order_soon: ["amber", "Order soon"] };
 async function loadStock() {
-  stockCache = await api("/api/stock");
+  const [stock, alerts] = await Promise.all([api("/api/stock"), api("/api/restock-alerts")]);
+  stockCache = stock;
+  renderAlerts(alerts);
   renderStock();
+}
+function renderAlerts(r) {
+  const head = `<div class="alerts-head"><h3>Reorder before it runs out</h3>
+    <label class="lead">Supplier delivers in <input id="leadDays" type="number" min="0" max="30" value="${r.lead_time_days}"> days</label></div>`;
+  if (!r.count) { $("#alerts").innerHTML = head + `<div class="mini">Nothing needs ordering yet.</div>`; }
+  else $("#alerts").innerHTML = head + r.alerts.map((a) => `<div class="card alert-card">
+      <div class="row"><b>${esc(a.name)}</b><span class="badge ${URGENCY[a.urgency][0]}">${URGENCY[a.urgency][1]}</span></div>
+      <div class="m">${esc(a.why)}</div>
+      <div class="row"><span>Order</span><b>${esc(a.suggested_order)} · ${naira(a.estimated_cost)}</b></div>
+      <div class="row"><span>Order by</span><b>${esc(a.order_by)}</b></div>
+    </div>`).join("") + `<div class="mini">All ${r.count}: about ${naira(r.total_cost)}. Short on cash? Ask in Chat, e.g. “I have ₦150k, what should I restock?”</div>`;
+  $("#leadDays").onchange = async (e) => {
+    await api("/api/settings/lead-time", { days: Number(e.target.value) }, "PUT");
+    loadStock(); loadOverview();
+  };
 }
 function renderStock() {
   const q = $("#stockSearch").value.toLowerCase();

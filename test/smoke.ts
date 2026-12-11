@@ -39,7 +39,29 @@ t("restock plan stays within budget and covers urgent items first", () => {
   const plan = insights.planRestock(150_000);
   assert.ok(plan.total_cost <= 150_000);
   assert.ok(plan.lines.length > 0);
-  assert.equal(plan.lines[0].why, "running low");
+  assert.equal(plan.lines[0].why, "restock alert");
+});
+
+t("restock alerts catch fast sellers before they run out", () => {
+  const r = insights.restockAlerts();
+  const milo = r.alerts.find((a) => /Milo/.test(a.name))!;
+  assert.ok(milo, "Milo is selling about twice as fast as usual and should be flagged");
+  assert.equal(milo.urgency, "selling_fast");
+  assert.ok(!shop.stockView().find((s) => /Milo/.test(s.name))!.low, "the old low-stock rule misses it");
+  const indo = r.alerts.find((a) => /Indomie Chicken/.test(a.name))!;
+  assert.equal(indo.urgency, "order_today");
+  assert.ok(indo.days_left + indo.suggested_order_units / indo.sold_per_day_last_7 >= 14 - 1, "order covers about two weeks");
+  // a longer supplier lead time flags more items, a shorter one fewer
+  assert.ok(insights.restockAlerts({ leadTimeDays: 7 }).count > r.count);
+  assert.ok(insights.restockAlerts({ leadTimeDays: 0 }).count < r.count);
+  // once the delivery is recorded, the alert goes away
+  const m = shop.findProducts("milo")[0];
+  shop.recordRestock(m.id, milo.suggested_order_units, undefined, "owner");
+  assert.ok(!insights.restockAlerts().alerts.some((a) => a.id === m.id));
+  // saved setting is used
+  shop.setLeadTimeDays(4);
+  assert.equal(insights.restockAlerts().lead_time_days, 4);
+  shop.setLeadTimeDays(2);
 });
 
 t("supplier comparison finds the cheaper supplier", () => {
@@ -52,6 +74,8 @@ t("offline answers: profit, brief, budget", () => {
   assert.match(offlineReply("profit on indomie this week").text, /Indomie.*Profit/s);
   assert.match(offlineReply("daily brief").text, /Today:/);
   assert.match(offlineReply("I get 150k, wetin I go buy?").text, /With ₦150,000/);
+  assert.match(offlineReply("what should I restock?").text, /Order today: .*Indomie/s);
+  assert.ok(insights.dailyBrief().restock_alerts.length > 0);
 });
 
 t("MCP and agent share the same tools", () => {

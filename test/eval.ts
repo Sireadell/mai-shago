@@ -1,28 +1,53 @@
 // Runs the price-list test set through the same path the app uses (chat -> propose_price_updates),
 // then grades each expected line: right product and unit cost within 1.5%, or correctly left
-// unmatched. Usage: npm run eval   (uses Claude if a key is set, otherwise the offline parser)
-// Writes docs/EVAL.md.
+// unmatched. Usage: npm run eval   (uses Gemini or Claude if a key is set, otherwise the offline parser)
+// Against a running server instead (the key stays on the server): EVAL_URL=https://your-app npm run eval
+// Writes docs/EVAL.md (with a model) or docs/EVAL-offline.md.
 process.env.DB_PATH = ":memory:";
 import fs from "node:fs";
 import path from "node:path";
 const { resetDb, getDb } = await import("../src/db.js");
 const { chat, llmEnabled, resetSessions } = await import("../src/agent.js");
+const { providerLabel } = await import("../src/llm.js");
 const shop = await import("../src/shop.js");
 const { CASES } = await import("./eval-cases.js");
 
-getDb();
-const mode = llmEnabled() ? `Claude (${process.env.MODEL ?? "claude-opus-5-5"})` : "offline parser";
+getDb(); // local copy of the seeded catalogue, to map product ids to SKUs (same ids as a freshly reset server)
+const REMOTE = process.env.EVAL_URL?.replace(/\/$/, "");
+const getJson = async (p: string, body?: unknown) => {
+  const r = await fetch(REMOTE + p, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j: any = await r.json();
+  if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
+  return j;
+};
+let usesModel = llmEnabled();
+let mode = providerLabel();
+if (REMOTE) {
+  const h = await getJson("/api/health");
+  usesModel = h.llm !== "offline";
+  mode = `${h.model ?? h.llm} via ${new URL(REMOTE).host}`;
+}
+type Prop = { product_id: number | null; product_name: string | null; supplier_item: string; new_unit_cost: number };
+async function runCase(id: string, msg: string, image?: { media_type: string; data: string }): Promise<Prop[]> {
+  if (REMOTE) {
+    await getJson("/api/reset", {});
+    await getJson("/api/chat", { session_id: `eval-${id}-${Date.now()}`, message: msg, image: image ? `data:${image.media_type};base64,${image.data}` : undefined });
+    return getJson("/api/proposals?status=pending");
+  }
+  resetDb(); resetSessions();
+  await chat(`eval-${id}`, msg, image as any);
+  return shop.listProposals("pending");
+}
 const only = process.argv[2];
 type Row = { id: string; kind: string; correct: number; total: number; wrong_matches: number; notes: string[] };
 const rows: Row[] = [];
 
-for (const c of CASES.filter((x) => (!only || x.id === only) && (llmEnabled() || !x.image))) {
-  resetDb(); resetSessions();
+for (const c of CASES.filter((x) => (!only || x.id === only) && (usesModel || !x.image))) {
   let image: any;
   if (c.image) image = { media_type: c.image.endsWith(".png") ? "image/png" : "image/jpeg", data: fs.readFileSync(path.join("test", "fixtures", c.image)).toString("base64") };
   const msg = c.image ? "New price list from my supplier" : c.text!;
-  try { await chat(`eval-${c.id}`, msg, image); } catch (e: any) { rows.push({ id: c.id, kind: c.kind, correct: 0, total: c.expected.length, wrong_matches: 0, notes: [`error: ${e.message}`] }); continue; }
-  const props = shop.listProposals("pending");
+  let props: Prop[];
+  try { props = await runCase(c.id, msg, image); } catch (e: any) { rows.push({ id: c.id, kind: c.kind, correct: 0, total: c.expected.length, wrong_matches: 0, notes: [`error: ${e.message}`] }); console.log(`${c.id.padEnd(16)} error: ${e.message}`); continue; }
   const skuOf = (pid: number | null) => (pid ? (shop.getProduct(pid) as any)?.sku : null);
   const expectedSkus = new Set(c.expected.map((e) => e.sku).filter(Boolean));
   let correct = 0; const notes: string[] = [];
@@ -53,14 +78,14 @@ Mode: **${mode}** · run ${new Date().toISOString().slice(0, 16).replace("T", " 
 **${tot.c}/${tot.t} lines right (${pctStr}%)**, ${tot.w} wrong product matches.
 
 A line is right when it is matched to the correct product and its unit cost is within 1.5%, or, for an item
-the shop doesn't stock, when it is left unmatched. Cases are in \`test/eval-cases.ts\`.${llmEnabled() ? "" : " The two image cases need Claude and are skipped here."}
+the shop doesn't stock, when it is left unmatched. Cases are in \`test/eval-cases.ts\`.${usesModel ? "" : " The two image cases need a vision model and are skipped here."}
 
 | Case | Kind | Right | Notes |
 |---|---|---|---|
 ${rows.map((r) => `| ${r.id} | ${r.kind} | ${r.correct}/${r.total} | ${r.notes.join("; ") || ""} |`).join("\n")}
 `;
   fs.mkdirSync("docs", { recursive: true });
-  const file = llmEnabled() ? "docs/EVAL.md" : "docs/EVAL-offline.md";
+  const file = usesModel ? "docs/EVAL.md" : "docs/EVAL-offline.md";
   fs.writeFileSync(file, md);
   console.log(`wrote ${file}`);
 }

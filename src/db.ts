@@ -140,10 +140,43 @@ export function seed(d: Database.Database, days = 30) {
         }
       }
     }
+    seedSupplierHistory(d, now);
     d.prepare("INSERT INTO events(kind, detail, actor) VALUES ('seed', ?, 'system')")
       .run(`Loaded ${CATALOG.length} demo products and ${days} days of sales`);
   });
   tx();
+}
+
+// Past supplier quotes, so price comparison and the cost history have something to show.
+// Costs in the catalogue are the latest approved costs; older quotes were lower (naira inflation),
+// and one rival supplier quoted a bit higher and was turned down.
+const HISTORY_SKUS = ["IND70", "IND120", "GPSPAG", "DGSUG1", "HWSEMO1", "POWOIL1", "PEAKTIN", "MILO400", "TITUS125", "MGRICE50"];
+function seedSupplierHistory(d: Database.Database, now: Date) {
+  const products = d.prepare("SELECT * FROM products").all() as Array<{ id: number; sku: string; pack_label: string; units_per_pack: number; cost_price: number; sell_price: number; category: string }>;
+  const margins: Record<string, number> = CATEGORY_MARGINS;
+  const quotes: Array<{ daysAgo: number; supplier: string; factor: number; status: string }> = [
+    { daysAgo: 52, supplier: "Alhaji Musa Wholesale", factor: 0.88, status: "approved" },
+    { daysAgo: 24, supplier: "Alhaji Musa Wholesale", factor: 1.0, status: "approved" },
+    { daysAgo: 9, supplier: "Mama Ngozi, Central Market", factor: 1.05, status: "rejected" },
+  ];
+  const insB = d.prepare("INSERT INTO price_batches(supplier, source, raw_text, extracted_by, created_at) VALUES (?,?,?,?,?)");
+  const insP = d.prepare(`INSERT INTO price_proposals(batch_id, product_id, supplier_item, pack_label, units_per_pack, pack_price, new_unit_cost,
+    old_unit_cost, old_sell, target_margin, suggested_sell, margin_at_old_price, flags, match_note, status, final_sell, decided_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const q of quotes) {
+    const at = new Date(now.getTime() - q.daysAgo * 86_400_000).toISOString().replace("T", " ").slice(0, 19);
+    const b = Number(insB.run(q.supplier, "text", null, "seed", at).lastInsertRowid);
+    for (const sku of HISTORY_SKUS) {
+      const p = products.find((x) => x.sku === sku);
+      if (!p) continue;
+      const unitCost = Math.round(p.cost_price * q.factor);
+      const packPrice = unitCost * p.units_per_pack;
+      const target = margins[p.category] ?? 0.15;
+      const status = q.status === "approved" ? "approved" : "rejected";
+      insP.run(b, p.id, `${p.sku} ${p.pack_label}`, p.pack_label, p.units_per_pack, packPrice, unitCost, null, null, target,
+        p.sell_price, null, "", null, status, status === "approved" ? p.sell_price : null, at);
+    }
+  }
 }
 
 export function resetDb() {

@@ -6,6 +6,7 @@ import { offlineReply } from "./fallback.js";
 const MODEL = process.env.MODEL ?? "claude-opus-5-5";
 const EFFORT = (process.env.EFFORT ?? "medium") as "low" | "medium" | "high";
 const MAX_STEPS = 8;
+const MAX_HISTORY = 40;
 
 export const llmEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 let client: Anthropic | null = null;
@@ -91,18 +92,23 @@ export async function chat(sessionId: string, text: string, image?: ImageInput):
     messages.push({ role: "user", content: results });
   }
 
-  // Keep the conversation, but don't resend big images on later turns.
-  const compact = messages.map((m) => (typeof m.content === "string" ? m : {
-    ...m,
-    content: (m.content as any[]).map((b) => (b.type === "image" ? { type: "text", text: "[photo of a price list, already read]" } : b)),
-  }));
-  // Trim old turns, cutting only where a fresh owner message starts (never between a tool call and its result).
-  let start = 0;
-  if (compact.length > 30) {
-    start = compact.findIndex((m, i) => i >= compact.length - 30 && m.role === "user" && (m.content as any[]).some((b) => b.type === "text"));
-    if (start < 0) start = compact.length - 1;
+  // Keep the history exactly as sent while it is short: Opus 5.5 checks that earlier turns are
+  // unchanged before it reuses its own reasoning from them. Once it gets long, start over from the
+  // last ~20 messages (at a fresh owner message, never between a tool call and its result), and since
+  // that history is new anyway, drop old reasoning blocks and swap photos already read for a note.
+  if (messages.length <= MAX_HISTORY) {
+    sessions.set(sessionId, messages);
+  } else {
+    let cut = messages.findIndex((m, i) => i >= messages.length - 20 && m.role === "user" && (m.content as any[]).some((b) => b.type === "text"));
+    if (cut < 0) cut = messages.length - 1;
+    const kept = messages.slice(cut).map((m) => (typeof m.content === "string" ? m : {
+      ...m,
+      content: (m.content as any[])
+        .filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking")
+        .map((b) => (b.type === "image" ? { type: "text", text: "[photo of a price list, already read]" } : b)),
+    })).filter((m) => typeof m.content === "string" || (m.content as any[]).length > 0);
+    sessions.set(sessionId, kept as any);
   }
-  sessions.set(sessionId, compact.slice(start));
   return { text: finalText || "Done.", trace, mode: "claude", proposals_created: proposals };
 }
 

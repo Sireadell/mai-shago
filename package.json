@@ -12,8 +12,9 @@
     "dev": "tsx watch src/server.ts",
     "mcp": "tsx src/mcp.ts",
     "seed": "tsx src/seed-cli.ts",
-    "test": "tsx test/smoke.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "tsx test/smoke.ts && tsx test/agent-loop.ts",
+    "typecheck": "tsc --noEmit",
+    "eval": "tsx test/eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

@@ -5,6 +5,7 @@ import { getDb, resetDb } from "./db.js";
 import * as shop from "./shop.js";
 import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
 import { runTool } from "./tools.js";
+import * as insights from "./insights.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -33,7 +34,10 @@ app.get("/api/overview", wrap(() => {
 }));
 app.get("/api/stock", wrap(() => shop.stockView()));
 app.get("/api/low-stock", wrap(() => shop.lowStock()));
-app.get("/api/proposals", wrap((req) => shop.listProposals((req.query.status as any) ?? "pending")));
+app.get("/api/proposals", wrap((req) => shop.listProposals((req.query.status as any) ?? "pending").map((p) => ({ ...p, impact: insights.proposalImpact(p) }))));
+app.get("/api/brief", wrap(() => insights.dailyBrief()));
+app.get("/api/restock-plan", wrap((req) => insights.planRestock(Number(req.query.budget ?? 150000), Number(req.query.cover_days ?? 14))));
+app.get("/api/supplier-prices", wrap((req) => insights.supplierPrices(String(req.query.product ?? ""))));
 app.get("/api/activity", wrap(() => shop.recentEvents(40)));
 
 // The only route that changes a selling price. Called from the owner's Approve / Reject buttons.

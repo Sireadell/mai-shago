@@ -2,6 +2,7 @@
 // None of these tools can change a selling price. Price changes are only ever *proposed*;
 // the owner approves them in the app (see decideProposal in shop.ts).
 import * as shop from "./shop.js";
+import * as insights from "./insights.js";
 
 type JsonSchema = Record<string, unknown>;
 export type ToolDef = { name: string; description: string; input_schema: JsonSchema; run: (input: any, actor: "agent" | "owner") => unknown };
@@ -104,7 +105,29 @@ export const TOOLS: ToolDef[] = [
     name: "pending_price_changes",
     description: "List price-change proposals still waiting for the owner's decision.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
-    run: () => shop.listProposals("pending").map((p) => ({ id: p.id, product: p.product_name ?? p.supplier_item, current_price: p.old_sell, suggested_price: p.suggested_sell, new_unit_cost: p.new_unit_cost, flags: p.flags })),
+    run: () => shop.listProposals("pending").map((p) => ({ id: p.id, product: p.product_name ?? p.supplier_item, current_price: p.old_sell, suggested_price: p.suggested_sell, new_unit_cost: p.new_unit_cost, flags: p.flags, weekly_profit_impact: insights.proposalImpact(p) })),
+  },
+  {
+    name: "plan_restock",
+    description: "Plan what to buy with a fixed amount of cash. Buys whole supplier packs: items running out first, then the best profit per naira, never more than cover_days of stock so slow items don't tie up cash. Returns lines, total cost, money left and expected profit. Use for 'I have ₦150k, what should I buy?'.",
+    input_schema: {
+      type: "object",
+      properties: { budget: { type: "number", description: "Cash available, in naira" }, cover_days: { type: ["integer", "null"], description: "Days of stock to aim for, default 14" } },
+      required: ["budget", "cover_days"], additionalProperties: false,
+    },
+    run: ({ budget, cover_days }) => insights.planRestock(budget, cover_days ?? 14),
+  },
+  {
+    name: "supplier_prices",
+    description: "Every supplier quote seen for a product: cheapest supplier now, each supplier's latest unit cost, and how much the cost has moved since the first quote (inflation). Use for 'who sells Peak cheapest?' or 'how much has Indomie gone up?'.",
+    input_schema: { type: "object", properties: { product: { type: "string" } }, required: ["product"], additionalProperties: false },
+    run: ({ product }) => insights.supplierPrices(product),
+  },
+  {
+    name: "daily_brief",
+    description: "End-of-day summary: sales and profit today vs yesterday and this week, top earners, what's running low, price changes waiting for the owner, and slowest items.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+    run: () => insights.dailyBrief(),
   },
   {
     name: "price_check",

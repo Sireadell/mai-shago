@@ -329,8 +329,10 @@ export function getProposal(id: number): Proposal | undefined {
 }
 
 export function listProposals(status: "pending" | "decided" | "all" = "pending"): Proposal[] {
-  const where = status === "pending" ? "WHERE pp.status IN ('pending','unmatched')" : status === "decided" ? "WHERE pp.status IN ('approved','rejected','dismissed')" : "";
-  return (getDb().prepare(`SELECT pp.*, p.name AS product_name FROM price_proposals pp LEFT JOIN products p ON p.id = pp.product_id ${where} ORDER BY pp.id DESC LIMIT 200`).all() as any[]).map(rowToProposal);
+  // Seeded supplier history is for price comparison only; keep it out of the approvals screen.
+  const where = status === "pending" ? "WHERE pp.status IN ('pending','unmatched')" : status === "decided" ? "WHERE pp.status IN ('approved','rejected','dismissed') AND b.extracted_by <> 'seed'" : "";
+  return (getDb().prepare(`SELECT pp.*, p.name AS product_name FROM price_proposals pp LEFT JOIN products p ON p.id = pp.product_id
+    JOIN price_batches b ON b.id = pp.batch_id ${where} ORDER BY pp.id DESC LIMIT 200`).all() as any[]).map(rowToProposal);
 }
 
 // Only the owner (via the app's Approve button / API) can call this. The agent has no tool for it.

@@ -63,6 +63,7 @@ const TOOL_LABEL = {
   slow_movers: "checked slow items", record_sale: "recorded a sale", record_restock: "recorded a delivery",
   propose_price_updates: "drafted price changes", pending_price_changes: "checked approvals",
   price_check: "worked out a price", recent_activity: "read the log",
+  plan_restock: "planned a restock", supplier_prices: "compared suppliers", daily_brief: "pulled the day's numbers",
 };
 bubble("bot", "Sannu! I'm Mai Shago, your shop assistant. Send me your supplier's new price list (paste it or snap a photo) and I'll suggest selling prices that keep your margin. You approve every change.\n\nYou can also ask things like “what's my profit on Indomie this week?”");
 
@@ -165,9 +166,20 @@ async function loadProposals() {
         <div class="badges">${p.flags.map((f) => { const [k, t] = FLAG(f); return `<span class="badge ${k}">${esc(t)}</span>`; }).join("")}</div>
         ${p.match_note ? `<div class="from">${esc(p.match_note)}</div>` : ""}
         <div class="price-edit"><span>New price</span><input type="number" inputmode="numeric" value="${p.suggested_sell}" /><span class="m"></span></div>
+        ${p.impact && p.impact.units_per_week ? `<div class="row impact"><span>Profit a week (${p.impact.units_per_week} sold)</span><b class="iv"></b></div>` : ""}
         <div class="actions"><button data-act="reject">Keep ${naira(p.old_sell)}</button><button data-act="approve" class="approve">Approve</button></div>`;
       const inp = c.querySelector("input"), m = c.querySelector(".price-edit .m");
-      const upd = () => (m.textContent = pct(newMargin(Number(inp.value) || 0)) + " margin");
+      const iv = c.querySelector(".iv");
+      const upd = () => {
+        const sell = Number(inp.value) || 0;
+        m.textContent = pct(newMargin(sell)) + " margin";
+        if (iv) {
+          const wk = p.impact.units_per_week;
+          const atNew = wk * (sell - p.new_unit_cost), atOld = p.impact.weekly_profit_at_old_price;
+          const d = atNew - atOld;
+          iv.innerHTML = `${naira(atNew)} <span class="${d >= 0 ? "down" : "up"}">(${d >= 0 ? "+" : "−"}${naira(Math.abs(d))} vs keeping ${naira(p.old_sell)})</span>`;
+        }
+      };
       inp.oninput = upd; upd();
     }
     c.querySelectorAll("[data-act]").forEach((b) => (b.onclick = async () => {

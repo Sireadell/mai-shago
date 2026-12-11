@@ -2,6 +2,7 @@
 // It handles plain-text price lists and the common questions with simple rules.
 import * as shop from "./shop.js";
 import { naira, pct } from "./pricing.js";
+import * as insights from "./insights.js";
 import type { AgentReply, ImageInput, TraceStep } from "./agent.js";
 
 const PACK_WORDS = /\b(ctn|carton|bag|bale|pack|pkt|dozen|doz|crate|case)\b/i;
@@ -62,6 +63,45 @@ export function offlineReply(text: string, image?: ImageInput): AgentReply {
     return reply(`I read ${items.length} items and made ${r.proposals.length} price suggestions. Nothing changes until you approve them.\n${lines.join("\n")}`, r.proposals.length);
   }
 
+  const money = q.match(/(?:₦|n|ngn)?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(k|m)?\b/);
+  if (money && /buy|restock|order|budget|spend|get|have|wetin/.test(q)) {
+    let budget = parseFloat(money[1].replace(/,/g, ""));
+    if (money[2] === "k") budget *= 1000;
+    if (money[2] === "m") budget *= 1_000_000;
+    if (budget >= 1000) {
+      const plan = insights.planRestock(budget);
+      trace.push({ tool: "plan_restock", input: { budget }, ok: true, summary: `${plan.lines.length} lines, ${naira(plan.total_cost)}` });
+      if (!plan.lines.length) return reply(`${naira(budget)} isn't enough for a full pack of anything that's selling. The cheapest useful pack is more than that.`);
+      return reply(`With ${naira(budget)}, buy this (${naira(plan.total_cost)}, ${naira(plan.left_over)} left):\n` +
+        plan.lines.map((l) => `- ${l.name}: ${l.packs} × ${l.pack_label} (${naira(l.cost)}), ${l.why}`).join("\n") +
+        `\nExpected profit over 2 weeks: about ${naira(plan.expected_profit)}.` +
+        (plan.still_short.length ? `\nStill short after this: ${plan.still_short.join(", ")}.` : ""));
+    }
+  }
+
+  if (/cheap|supplier|gone up|increase|inflation|price history/.test(q)) {
+    const name = q.replace(/\?/g, " ").replace(/\b(who|which|supplier|suppliers|sells?|is|the|cheapest|cheaper|cheap|for|has|have|gone|up|how|much|did|price|prices|history|increase|inflation|of|on|my)\b/g, " ").replace(/\s+/g, " ").trim();
+    if (name) {
+      const r = insights.supplierPrices(name) as any;
+      trace.push({ tool: "supplier_prices", input: { product: name }, ok: !r.error, summary: r.error ?? r.cheapest_now?.supplier ?? "no quotes" });
+      if (r.error) return reply(`I couldn't find "${name}" in your products.`);
+      if (!r.by_supplier.length) return reply(`No supplier quotes saved for ${r.product} yet.`);
+      const ch = r.cost_change_since_first_quote;
+      return reply(`${r.product}: cheapest now is ${r.cheapest_now.supplier} at ${naira(r.cheapest_now.unit_cost)} a unit.\n` +
+        r.by_supplier.map((x: any) => `- ${x.supplier}: ${naira(x.unit_cost)} (${x.quoted_at.slice(0, 10)})`).join("\n") +
+        (ch ? `\nCost is up ${pct(ch.change)} since ${ch.since.slice(0, 10)}.` : ""));
+    }
+  }
+
+  if (/brief|summary|how (was|did) (today|the day)|close of day|end of day/.test(q)) {
+    const b = insights.dailyBrief();
+    trace.push({ tool: "daily_brief", input: {}, ok: true, summary: naira(b.today.profit) });
+    return reply(`Today: ${naira(b.today.revenue)} sales, ${naira(b.today.profit)} profit (yesterday ${naira(b.yesterday.profit)}).\n` +
+      `This week so far: ${naira(b.this_week.profit)} profit. Top: ${b.top_earners_this_week.map((t) => t.name).join(", ")}.\n` +
+      (b.running_low.length ? `Running low: ${b.running_low.map((l) => l.name).join(", ")}.\n` : "") +
+      (b.price_changes_waiting ? `${b.price_changes_waiting} price changes wait for you.` : "No price changes waiting."));
+  }
+
   if (/slow|not moving|not selling|dead stock/.test(q)) {
     const s = shop.slowMovers();
     trace.push({ tool: "slow_movers", input: {}, ok: true, summary: `${s.length} items` });
@@ -79,7 +119,8 @@ export function offlineReply(text: string, image?: ImageInput): AgentReply {
   if (/profit|sales|sold|revenue|made|gain|how (did|was)/.test(q)) {
     const period = PERIOD_WORDS.find(([re]) => re.test(q))?.[1] ?? "this_week";
     const productWords = q
-      .replace(/what('s| is)|my|profit|sales|sold|revenue|made|gain|how|did|was|we|do|on|for|of|from|the|this|last|week|month|today|yesterday|days?|7|30|\?/g, " ")
+      .replace(/\?/g, " ")
+      .replace(/\b(what'?s|what|is|my|profit|profits|sales|sold|revenue|made|make|gain|how|much|did|was|we|i|do|on|for|of|from|the|this|last|week|month|today|yesterday|days?|7|30|in|me|wetin|dey)\b/g, " ")
       .replace(/\s+/g, " ").trim();
     const r = shop.salesSummary(period, productWords || undefined) as any;
     trace.push({ tool: "sales_summary", input: { period, product: productWords || null }, ok: !r.error, summary: r.error ?? naira(r.totals.profit) });

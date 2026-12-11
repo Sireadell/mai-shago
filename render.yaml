@@ -1,0 +1,21 @@
+# Render Blueprint for the live demo. Free plan: the disk is not kept, so the demo shop
+# reloads its seeded data on each restart, which suits a demo.
+services:
+  - type: web
+    name: mai-shago
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: MODEL
+        value: claude-opus-5-5
+      - key: EFFORT
+        value: medium
+      - key: SHOP_NAME
+        value: Assad Provisions, Bauchi

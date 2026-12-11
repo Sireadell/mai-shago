@@ -99,6 +99,11 @@ msg.addEventListener("input", () => { msg.style.height = "auto"; msg.style.heigh
 msg.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); $("#composer").requestSubmit(); } });
 document.querySelectorAll("#chips button").forEach((b) => (b.onclick = () => {
   if (b.dataset.sample) { msg.value = SAMPLE; msg.dispatchEvent(new Event("input")); msg.focus(); }
+  else if (b.dataset.img) {
+    fetch(b.dataset.img).then((r) => r.blob()).then(shrink).then((url) => {
+      pendingImage = url; $("#attachImg").src = url; $("#attach").hidden = false; msg.focus();
+    });
+  }
   else send(b.dataset.q);
 }));
 $("#composer").onsubmit = (e) => { e.preventDefault(); send(msg.value.trim()); };

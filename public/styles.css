@@ -87,3 +87,6 @@ dialog h3{margin:0 0 10px}
 menu{display:flex;gap:8px;justify-content:flex-end;padding:0;margin:14px 0 0}
 menu button{border-radius:10px;padding:8px 14px;border:0;background:var(--gold);color:#111;font-weight:700}
 menu .ghost{margin:0;background:none;color:var(--muted);border:1px solid var(--line)}
+.row.impact{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.row .iv{font-size:13px;text-align:right}
+.row .iv span.up{color:var(--red)}.row .iv span.down{color:var(--green)}

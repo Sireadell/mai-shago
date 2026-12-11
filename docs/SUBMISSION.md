@@ -49,7 +49,7 @@ are proposals; the only route that applies one is the owner's approval endpoint.
 mode keeps the app working with no API key. Tested with unit checks, fake-API loop tests for Gemini and
 Claude, and a 14-case price-list accuracy eval.
 
-**Links:** GitHub: https://github.com/Sireadell/mai-shago (make public before submitting) · Live demo: _(to add)_ · Video: _(upload MP4)_ · Slides: _(upload PDF)_ · Cover: _(upload 16:9)_
+**Links:** GitHub: https://github.com/Sireadell/mai-shago (make public before submitting) · Live demo: https://mai-shago.vercel.app · Video: _(upload MP4)_ · Slides: _(upload PDF)_ · Cover: _(upload 16:9)_
 
 ---
 

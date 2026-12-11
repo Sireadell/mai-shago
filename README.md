@@ -1,5 +1,7 @@
 # Mai Shago: an AI shopkeeper for Nigerian provision stores
 
+**Live demo:** https://mai-shago.vercel.app
+
 **Agent Stack 48 · Human+Tech Week track**
 
 Naira prices move every week. A provision store owner gets a new price list from the wholesaler on

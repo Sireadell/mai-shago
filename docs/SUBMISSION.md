@@ -56,6 +56,8 @@ Claude, and a 14-case price-list accuracy eval.
 
 # Demo video script (about 4½ minutes)
 
+One-take checklist with timings: docs/RECORDING.md
+
 Record the phone-sized app in a browser window (or on a phone with screen recording). Speak plainly.
 
 **0:00–0:30 Problem.** Show slide 2.

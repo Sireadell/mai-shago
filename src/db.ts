@@ -241,7 +241,10 @@ export function seed(d: Database.Database, days = 30) {
     }
     seedSupplierHistory(d, now);
     seedCredit(d, now);
-    setSetting.run("seed_until", now.toISOString());
+    // Anchor the date shift on the last simulated sale, not the seed time: a reset just after midnight in Lagos
+    // still has its "today" sales on the day before, and those should move to the next day the shop opens.
+    const last = (d.prepare("SELECT MAX(sold_at) AS t FROM sales").get() as { t: string | null }).t;
+    setSetting.run("seed_until", last ?? now.toISOString());
     appendEvent(d, "seed", `Loaded ${CATALOG.length} products and ${days} days of sales`, "system");
   });
   tx();

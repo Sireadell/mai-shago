@@ -2,7 +2,7 @@ import express from "express";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { getDb, resetDb, verifyLog } from "./db.js";
+import { freshenDemo, getDb, resetDb, verifyLog } from "./db.js";
 import { parsePriceText, parseSaleText } from "./fallback.js";
 import { instructionReason } from "./checker.js";
 import * as shop from "./shop.js";
@@ -27,7 +27,11 @@ getDb();
 
 // On Vercel, load the newest saved shop before any API or MCP call (see persist.ts).
 app.use(async (req, _res, next) => {
-  if (req.path.startsWith("/api") || req.path.startsWith("/mcp")) await sync();
+  if (req.path.startsWith("/api") || req.path.startsWith("/mcp")) {
+    await sync();
+    // A warm instance can live past midnight; keep the demo's simulated days current on every request.
+    if (freshenDemo(getDb()) > 0) await save();
+  }
   next();
 });
 

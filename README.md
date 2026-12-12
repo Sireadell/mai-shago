@@ -146,7 +146,7 @@ npm run seed      # reload demo data
 npm run mcp       # MCP server on stdio
 ```
 
-The hosted MCP endpoint is `https://mai-shago.vercel.app/mcp` (Streamable HTTP, stateless, POST only).
+The hosted MCP endpoint is `https://mai-shago.vercel.app/mcp` (Streamable HTTP, stateless, POST only). Agents can discover it from the agent card at `https://mai-shago.vercel.app/.well-known/agent-card.json`.
 Quick check:
 
 ```bash

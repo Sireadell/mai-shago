@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { getDb, resetDb } from "./db.js";
 import * as shop from "./shop.js";
 import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
-import { runTool } from "./tools.js";
+import { runTool, TOOLS } from "./tools.js";
 import * as insights from "./insights.js";
 import { provider, providerLabel } from "./llm.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -78,6 +78,24 @@ app.post("/api/reset", wrap(() => {
   resetDb(); resetSessions();
   return { ok: true };
 }));
+
+// Agent card so other agents can discover the hosted MCP endpoint.
+app.get("/.well-known/agent-card.json", (req, res) => {
+  const base = `${req.headers["x-forwarded-proto"] ?? req.protocol}://${req.get("host")}`;
+  res.json({
+    name: "Mai Shago",
+    description: "AI shopkeeper agent for Nigerian provision stores. Reads supplier price lists (WhatsApp screenshots, paper photos, typed, English, Pidgin, Hausa), proposes new selling prices, flags restocks and compares suppliers. It can propose prices but never approve them: only the shop owner approves.",
+    version: "0.1.0",
+    url: `${base}/mcp`,
+    documentationUrl: base,
+    provider: { organization: "Assad Ventures" },
+    capabilities: { streaming: false, pushNotifications: false },
+    defaultInputModes: ["application/json"],
+    defaultOutputModes: ["application/json"],
+    protocols: [{ type: "mcp", transport: "streamable-http", url: `${base}/mcp` }],
+    skills: TOOLS.map((t) => ({ id: t.name, name: t.name.replace(/_/g, " "), description: t.description, tags: ["retail", "pricing", "nigeria"] })),
+  });
+});
 
 // Hosted MCP endpoint (Streamable HTTP, stateless): other agents can use the shop tools at /mcp.
 // Same rule as everywhere else: the tools can propose prices, never approve them.

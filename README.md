@@ -219,9 +219,8 @@ items). Sample images are in `test/fixtures/` and `public/samples/`.
    override it. Only the owner's PIN-protected button changes a price, the agent has no approve tool (a test
    fails the build if one is added), and nothing can be approved at or below cost. Every action is logged with
    who did it.
-4. **Improvement over today:** with a notebook or a plain chat app, none of the 477 planted price mistakes is
-   stopped before it goes live. The checker holds 465, flags 11 more and wrongly holds none of 159 honest
-   prices. A supplier list takes minutes instead of an evening, and reorders come before stock runs out.
+4. **Improvement over today:** before the checker, each of the 477 planted price mistakes could be approved
+   with one tap. The checker holds 465, flags 11 more and wrongly holds none of 159 honest prices. A supplier list takes minutes instead of an evening, and reorders come before stock runs out.
 5. **Adoption path:** works with what owners already do (forward the supplier's WhatsApp), runs in any phone
    browser, speaks English, Pidgin and Hausa, and costs nothing for AI on Gemini's free tier. It can spread
    through wholesalers who send lists to hundreds of shops.

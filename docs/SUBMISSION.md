@@ -74,9 +74,8 @@ an MCP server, so Claude Desktop or any other agent can work with the shop.
 3. Human agency: the agent reads and suggests; only the owner's PIN-protected button changes a price, there is
    no approve tool for the agent (a test fails the build if one is added), and nothing can be approved at or
    below cost. Every action is in a hash-chained log that says who did it.
-4. Improvement over today: with a notebook or a plain chat app, 0 of 477 planted price mistakes are stopped
-   before they go live. Mai Shago's checker holds 465 and flags 11 more, and wrongly holds none of 159 honest
-   prices. A supplier list takes minutes instead of an evening.
+4. Improvement over today: before the checker, each of 477 planted price mistakes could be approved with one
+   tap. The checker holds 465 and flags 11 more, and wrongly holds none of 159 honest prices. A supplier list takes minutes instead of an evening.
 5. Adoption path: runs in any phone browser, starts from the WhatsApp list the owner already gets, speaks
    English, Pidgin and Hausa, and the AI costs nothing on Gemini's free tier. Proposed price ₦3,000 a month;
    wholesalers who send lists to hundreds of shops are the route to spread. MIT licensed.

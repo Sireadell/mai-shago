@@ -2,7 +2,7 @@
 
 **Live demo:** https://mai-shago.vercel.app · **MCP:** `https://mai-shago.vercel.app/mcp` · **Video:** _link coming_
 
-**Agent Stack 48 · Human+Tech Week track**
+**Agent Stack 48 · Human+Tech Week track** · [![CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml/badge.svg)](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml) · MIT licence
 
 ![Mai Shago](docs/cover.png)
 
@@ -209,17 +209,22 @@ The demo shop is "Assad Provisions, Bauchi": 52 real items with the shop's real 
 carton prices, and 30 days of simulated sales (busier Fridays and Saturdays, a December rush on a few
 items). Sample images are in `test/fixtures/` and `public/samples/`.
 
-## Why it matters
+## Why it matters (Human+Tech Week fit)
 
-- **Who:** Nigeria has millions of small provision shops and kiosks. Most reprice by memory or a
-  notebook. Inflation means costs change every few weeks, so wrong prices cost real money.
-- **What changes for the owner:** a supplier list takes minutes instead of an evening; no item sells
-  below cost by accident; best sellers don't run out because the reorder comes early; cash goes to
-  stock that actually sells.
-- **Human agency:** the agent does the reading and the maths. The owner decides every price, sees why,
-  and can override it. Nothing is hidden.
-- **Adoption path:** works with what owners already do (forward the supplier's WhatsApp), runs in any
-  phone browser, and can spread through wholesalers who send lists to hundreds of shops.
+1. **Defined need:** Nigeria has millions of small provision shops and kiosks. Most reprice by memory or a
+   notebook, and inflation changes costs every few weeks, so items quietly sell at a loss and best sellers run out.
+2. **Working agent:** live at https://mai-shago.vercel.app with no sign-up, on real items and supplier quotes from
+   a Bauchi store. Gemini picks from 14 tools; other agents use the same tools over MCP.
+3. **Human agency:** the agent does the reading and the maths. The owner decides every price, sees why, and can
+   override it. Only the owner's PIN-protected button changes a price, the agent has no approve tool (a test
+   fails the build if one is added), and nothing can be approved at or below cost. Every action is logged with
+   who did it.
+4. **Improvement over today:** with a notebook or a plain chat app, none of the 477 planted price mistakes is
+   stopped before it goes live. The checker holds 465, flags 11 more and wrongly holds none of 159 honest
+   prices. A supplier list takes minutes instead of an evening, and reorders come before stock runs out.
+5. **Adoption path:** works with what owners already do (forward the supplier's WhatsApp), runs in any phone
+   browser, speaks English, Pidgin and Hausa, and costs nothing for AI on Gemini's free tier. It can spread
+   through wholesalers who send lists to hundreds of shops.
 
 ## Roadmap
 

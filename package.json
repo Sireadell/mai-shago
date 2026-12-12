@@ -2,6 +2,7 @@
   "name": "mai-shago",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "AI shopkeeper agent for Nigerian provision stores: reads supplier price lists, suggests margin-safe prices for owner approval, tracks stock and answers questions.",
   "type": "module",
   "engines": {

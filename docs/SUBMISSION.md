@@ -66,6 +66,21 @@ which items tie up cash, which supplier is cheapest, how much a cost has risen. 
 buy?" gets a restock plan in whole cartons that covers the alerted items first. All 14 tools are also
 an MCP server, so Claude Desktop or any other agent can work with the shop.
 
+**Human+Tech Week fit:**
+1. Defined need: provision-store owners reprice from memory while supplier costs change every few weeks, so
+   items quietly sell at a loss and best sellers run out.
+2. Working agent: live at mai-shago.vercel.app with no sign-up, on 52 real items and supplier quotes from a
+   Bauchi store. Gemini picks from 14 tools; other agents use the same tools over MCP.
+3. Human agency: the agent reads and suggests; only the owner's PIN-protected button changes a price, there is
+   no approve tool for the agent (a test fails the build if one is added), and nothing can be approved at or
+   below cost. Every action is in a hash-chained log that says who did it.
+4. Improvement over today: with a notebook or a plain chat app, 0 of 477 planted price mistakes are stopped
+   before they go live. Mai Shago's checker holds 465 and flags 11 more, and wrongly holds none of 159 honest
+   prices. A supplier list takes minutes instead of an evening.
+5. Adoption path: runs in any phone browser, starts from the WhatsApp list the owner already gets, speaks
+   English, Pidgin and Hausa, and the AI costs nothing on Gemini's free tier. Proposed price ₦3,000 a month;
+   wholesalers who send lists to hundreds of shops are the route to spread. MIT licensed.
+
 **Architecture (for the form):**
 
 Phone web app → Express API → agent loop on Gemini (free tier, tool use + vision; Claude selectable by
@@ -75,7 +90,7 @@ shared demo keeps approvals across reloads). The same tools are exposed over MCP
 are proposals; the only route that applies one is the owner's approval endpoint. An offline rules-only
 mode keeps the app working with no API key. Tested with unit checks, fake-API loop tests for Gemini and
 Claude, a 14-case price-list accuracy eval (39/39 typed lines, 16/16 photo lines), and a 477-mistake
-price-checker eval. Two real Gemini runs on the sample photos are saved and replay in the app, so judges can
+price-checker eval; the tests run on GitHub Actions on every push. Two real Gemini runs on the sample photos are saved and replay in the app, so judges can
 watch the agent work even when the free tier's daily limit has run out.
 
 **Links:** GitHub: https://github.com/Sireadell/mai-shago · Live demo: https://mai-shago.vercel.app (owner PIN 1234) · Video: _(upload MP4)_ · Slides: _(upload PDF)_ · Cover: _(upload 16:9)_

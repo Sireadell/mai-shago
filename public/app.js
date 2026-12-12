@@ -83,7 +83,8 @@ async function proactiveAlerts() {
     b.querySelector("[data-go-stock]").onclick = () => go("stock");
   } catch { /* the chat still works without it */ }
 }
-proactiveAlerts();
+// First open of the day: the morning brief (yesterday's numbers and the order to send). Otherwise the restock alert.
+morningBrief(false).then((shown) => { if (!shown) proactiveAlerts(); });
 
 let pendingImage = null;
 $("#photo").onchange = async (e) => {
@@ -117,6 +118,8 @@ msg.addEventListener("input", () => { msg.style.height = "auto"; msg.style.heigh
 msg.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); $("#composer").requestSubmit(); } });
 document.querySelectorAll("#chips button").forEach((b) => (b.onclick = () => {
   if (b.dataset.replay) { playReplay(b.dataset.replay); return; }
+  if (b.dataset.close) { openCloseShop(); return; }
+  if (b.dataset.morning) { morningBrief(true); return; }
   if (b.dataset.sample) { msg.value = SAMPLE; msg.dispatchEvent(new Event("input")); msg.focus(); }
   else if (b.dataset.img) {
     fetch(b.dataset.img).then((r) => r.blob()).then(shrink).then((url) => {
@@ -151,7 +154,86 @@ async function send(text) {
     t.remove(); bubble("bot", "Sorry, something went wrong: " + esc(err.message));
   } finally {
     $("#send").disabled = false;
-    loadOverview();
+    // ---------- close shop ----------
+// At closing the owner counts what's left of the fast movers. What sold = shelf by the books − the count,
+// so a two-minute count replaces typing every sale. Then tomorrow's order goes to each supplier on WhatsApp.
+const closeDlg = $("#closeDlg");
+$("#closeX").onclick = () => closeDlg.close();
+$("#closeFromStock").onclick = () => openCloseShop();
+async function openCloseShop() {
+  const body = $("#closeBody");
+  body.innerHTML = `<div class="m">Loading the count sheet…</div>`;
+  closeDlg.showModal();
+  try {
+    const sheet = await api("/api/close-shop");
+    body.innerHTML = `<p class="m">Count what's left on the shelf for your ${sheet.items.length} fastest sellers. Each box starts at what a usual day would leave, so you only fix the ones that are off.</p>
+      <div class="count-list">${sheet.items.map((i) => `<div class="count-row" data-id="${i.id}">
+        <div class="cn"><b>${esc(i.name)}</b><span class="m">books say ${i.on_shelf_by_books} · usually ${i.usual_per_day}/day</span></div>
+        <div class="stepper"><button type="button" data-d="-1" aria-label="One less">−</button><input type="number" inputmode="numeric" min="0" value="${i.expected_after_usual_day}" aria-label="Count of ${esc(i.name)}"><button type="button" data-d="1" aria-label="One more">+</button></div>
+      </div>`).join("")}</div>
+      <button class="cta wide" id="closeSave">Save count and build tomorrow's order</button>
+      ${sheet.last_close ? `<div class="m">Last count: ${new Date(sheet.last_close.at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.</div>` : ""}`;
+    body.querySelectorAll(".stepper button").forEach((b) => (b.onclick = () => {
+      const inp = b.parentElement.querySelector("input");
+      inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + Number(b.dataset.d));
+    }));
+    $("#closeSave").onclick = async () => {
+      const counts = [...body.querySelectorAll(".count-row")].map((r) => ({ product_id: Number(r.dataset.id), counted: parseInt(r.querySelector("input").value, 10) }));
+      if (counts.some((c) => !Number.isInteger(c.counted) || c.counted < 0)) { alert("Every count needs to be a whole number, 0 or more."); return; }
+      $("#closeSave").disabled = true;
+      try {
+        const r = await api("/api/close-shop", { counts });
+        body.innerHTML = closeResultHtml(r);
+        loadOverview();
+      } catch (e) { alert(e.message); $("#closeSave").disabled = false; }
+    };
+  } catch (e) { body.innerHTML = `<div class="m">${esc(e.message)}</div>`; }
+}
+function orderHtml(order) {
+  if (!order.item_count) return `<div class="mini">Nothing needs ordering tomorrow.</div>`;
+  return `<h4>Tomorrow's order · ${order.item_count} item${order.item_count > 1 ? "s" : ""}, about ${naira(order.total_cost)}</h4>` +
+    order.suppliers.map((s) => `<div class="card supplier">
+      <div class="row"><b>${esc(s.supplier)}</b><span>${naira(s.estimated_cost)}</span></div>
+      ${s.lines.map((l) => `<div class="m">${esc(l.name)}: ${esc(l.order)}</div>`).join("")}
+      <a class="wa" href="${esc(s.whatsapp_url)}" target="_blank" rel="noopener">Send on WhatsApp</a>
+    </div>`).join("") +
+    `<div class="m">WhatsApp opens with the message written. You pick the supplier's chat and press send. Prices are estimates from the last quotes.</div>`;
+}
+function closeResultHtml(r) {
+  const c = r.from_count;
+  return `<div class="close-result">
+    <h4>From your count</h4>
+    <div class="row"><span>Sold since the last count</span><b>${c.units} units</b></div>
+    <div class="row"><span>Sales</span><b>${naira(c.revenue)}</b></div>
+    <div class="row"><span>Profit</span><b>${naira(c.profit)}</b></div>
+    ${r.sold.length ? `<div class="m">Best earners: ${r.sold.slice(0, 3).map((x) => `${esc(x.name)} (${x.qty} sold, ${naira(x.profit)})`).join(", ")}.</div>` : ""}
+    ${r.corrected.length ? `<div class="m">More on the shelf than the books for ${r.corrected.map((x) => esc(x.name)).join(", ")}. Stock now matches your count. Was a delivery not recorded?</div>` : ""}
+    ${orderHtml(r.order)}
+  </div>`;
+}
+
+// ---------- morning brief ----------
+async function morningBrief(force) {
+  const today = new Date().toLocaleDateString("en-CA");
+  if (!force && localStorage.ms_morning === today) return false;
+  try {
+    const m = await api("/api/morning");
+    localStorage.ms_morning = today;
+    const y = m.yesterday;
+    let html = `<b>Good morning</b><br>Yesterday: ${naira(y.revenue)} sales, ${naira(y.profit)} profit.<br>`;
+    if (m.last_close) html += `Last count: ${m.last_close.units} units sold since the count before, ${naira(m.last_close.profit)} profit (from your count).<br>`;
+    else html += `Tonight, try Close shop: a two-minute count gives real sales numbers and tomorrow's order.<br>`;
+    if (m.pending_price_changes) html += `${m.pending_price_changes} price change${m.pending_price_changes > 1 ? "s" : ""} wait for you.<br>`;
+    const d = bubble("bot alert", html);
+    const o = document.createElement("div");
+    o.className = "brief-order";
+    o.innerHTML = orderHtml(m.order);
+    d.appendChild(o);
+    return true;
+  } catch { return false; }
+}
+
+loadOverview();
   }
 }
 

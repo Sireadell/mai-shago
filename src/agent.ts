@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { TOOLS, runTool } from "./tools.js";
 import * as shop from "./shop.js";
-import { offlineReply } from "./fallback.js";
+import { offlineReply, quickSaleReply } from "./fallback.js";
 import { provider, CLAUDE_MODEL } from "./llm.js";
 import { chatGemini, resetGeminiSessions } from "./gemini.js";
 
@@ -49,6 +49,7 @@ function summarize(result: unknown): string {
 
 export async function chat(sessionId: string, text: string, image?: ImageInput): Promise<AgentReply> {
   const p = provider();
+  if (!image) { const quick = quickSaleReply(text); if (quick) return quick; }
   if (p === "offline") return offlineReply(text, image);
   if (p === "gemini") {
     // Gemini's free tier has a small daily cap. When it runs out, keep the shop working with the

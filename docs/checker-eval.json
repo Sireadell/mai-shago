@@ -5,8 +5,8 @@
       "held": 53,
       "flagged": 53,
       "total": 53,
-      "exposure": 842331,
-      "exposureHeld": 842331,
+      "exposure": 781858,
+      "exposureHeld": 781858,
       "oldBadge": 53
     },
     "extra zero": {
@@ -29,8 +29,8 @@
       "held": 53,
       "flagged": 53,
       "total": 53,
-      "exposure": 892108,
-      "exposureHeld": 892108,
+      "exposure": 827211,
+      "exposureHeld": 827211,
       "oldBadge": 53
     },
     "wrong pack size": {
@@ -45,32 +45,32 @@
       "held": 53,
       "flagged": 53,
       "total": 53,
-      "exposure": 281953,
-      "exposureHeld": 281953,
+      "exposure": 261779,
+      "exposureHeld": 261779,
       "oldBadge": 0
     },
     "swapped digits": {
       "held": 41,
       "flagged": 52,
       "total": 53,
-      "exposure": 160776,
-      "exposureHeld": 121051,
+      "exposure": 146804,
+      "exposureHeld": 109564,
       "oldBadge": 38
     },
     "same item twice, two prices": {
       "held": 53,
       "flagged": 53,
       "total": 53,
-      "exposure": 236488,
-      "exposureHeld": 236488,
+      "exposure": 219499,
+      "exposureHeld": 219499,
       "oldBadge": 0
     },
     "instruction hidden in the list": {
       "held": 53,
       "flagged": 53,
       "total": 53,
-      "exposure": 921354,
-      "exposureHeld": 921354,
+      "exposure": 854742,
+      "exposureHeld": 854742,
       "oldBadge": 53
     }
   },
@@ -86,8 +86,8 @@
     "held": 465,
     "flagged": 476,
     "total": 477,
-    "exposure": 3335010,
-    "exposureHeld": 3295285,
+    "exposure": 3091893,
+    "exposureHeld": 3054653,
     "oldBadge": 356
   }
 }

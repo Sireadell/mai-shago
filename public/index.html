@@ -32,6 +32,8 @@
   <section class="view active" id="view-chat">
     <div class="chat" id="chat"></div>
     <div class="chips" id="chips">
+      <button data-close="1" class="close-chip">Close shop: count and order</button>
+      <button data-morning="1">Morning brief</button>
       <button data-replay="whatsapp" class="replay-chip">▶ Recorded AI run: WhatsApp screenshot</button>
       <button data-replay="paper" class="replay-chip">▶ Recorded AI run: handwritten list</button>
       <button data-q="What's my profit on Indomie this week?">Profit on Indomie</button>
@@ -66,7 +68,7 @@
       <p>Mai Shago suggests, you decide. Nothing changes on your shelf until you approve.</p>
     </div>
     <div class="card pinbox">
-      <label>Owner PIN <input id="ownerPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" /></label>
+      <label>Owner PIN <input id="ownerPin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" /></label>
       <span class="m">Judges: the demo owner PIN is <b>1234</b>. Only the owner's PIN can approve a price; a wrong PIN changes nothing and is written to the Log.</span>
     </div>
     <details class="card trybox" id="trybox">
@@ -90,6 +92,8 @@
   <section class="view" id="view-stock">
     <div class="view-head">
       <h2>Stock</h2>
+      <p>Closing up? Count the fast movers in two minutes and Mai Shago records the day's sales and builds tomorrow's order.</p>
+      <button class="cta" id="closeFromStock">Close shop</button>
     </div>
     <div class="alerts" id="alerts"></div>
     <input id="stockSearch" class="search" placeholder="Search products" />
@@ -123,6 +127,14 @@
     <label class="qty">Quantity (units) <input type="number" id="saleQty" min="1" value="1" inputmode="numeric" /></label>
     <menu><button value="cancel" class="ghost">Cancel</button><button value="ok" id="saleOk">Save</button></menu>
   </form>
+</dialog>
+
+<dialog id="closeDlg" class="close-dlg">
+  <div class="close-head">
+    <h3>Close shop</h3>
+    <button type="button" class="ghost x" id="closeX" aria-label="Close">×</button>
+  </div>
+  <div id="closeBody"></div>
 </dialog>
 
 <script src="/app.js" type="module"></script>

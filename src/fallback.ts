@@ -41,6 +41,48 @@ export function parsePriceText(text: string): shop.ExtractedItem[] {
   return out;
 }
 
+
+// "sold 3 indomie, 2 milo" / "I don sell 2 peak" / "na sayar 4 maggi": record sales without the AI.
+const SOLD_WORDS = /^\s*(?:i\s+)?(?:just\s+)?(?:sold|sell|don\s+sell|na\s+sayar|sayar)\b/i;
+const PACK_SALE = /\b(ctn|carton|cartons|kwali|katan|pack|packs|pkt|crate|crates|dozen|doz)\b/i;
+export function parseSaleText(text: string): { items: Array<{ product_id: number; qty: number; name: string }>; unknown: string[]; unclear: Array<{ said: string; options: string[] }> } {
+  const body = text.replace(SOLD_WORDS, "");
+  const items: Array<{ product_id: number; qty: number; name: string }> = [], unknown: string[] = [];
+  const unclear: Array<{ said: string; options: string[] }> = [];
+  for (const raw of body.split(/,|\n|;|\band\b|\bda\b/i)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const lead = part.match(/^(\d{1,4})\s*(?:x\s*)?(.+)$/i);   // "3 indomie"
+    const tail = part.match(/^(.+?)\s*(?:x\s*)?(\d{1,4})$/i);   // "indomie 3" / "indomie x3"
+    if (!lead && !tail) { unknown.push(part); continue; }
+    let qty = Number(lead ? lead[1] : tail![2]);
+    let name = lead ? lead[2] : tail![1];
+    const packs = PACK_SALE.test(name);
+    name = name.replace(PACK_SALE, " ").replace(/\b(of|pieces?|pcs?|units?)\b/gi, " ").replace(/\s+/g, " ").trim();
+    const hits = name ? shop.findProducts(name, 3) : [];
+    const hit = hits[0];
+    if (!hit || !qty) { unknown.push(part); continue; }
+    // "peak" could be the tin or the sachet: ask rather than guess
+    const close = hits.filter((h) => h.score >= hit.score * 0.92);
+    if (close.length > 1) { unclear.push({ said: part, options: close.map((h) => h.name) }); continue; }
+    items.push({ product_id: hit.id, qty: packs ? qty * hit.units_per_pack : qty, name: hit.name });
+  }
+  return { items, unknown, unclear };
+}
+
+/** A clear "sold ..." message is recorded by plain code, even when the AI is on: it's exact and saves AI quota. */
+export function quickSaleReply(text: string): AgentReply | null {
+  if (!SOLD_WORDS.test(text)) return null;
+  const { items, unknown, unclear } = parseSaleText(text);
+  if (!items.length || unknown.length || unclear.length) return null; // anything unclear goes to the AI
+  const r = shop.recordSale(items.map(({ product_id, qty }) => ({ product_id, qty })), "owner");
+  return {
+    text: `Recorded ${r.recorded.map((x) => `${x.qty} × ${x.name}`).join(", ")}, ${naira(r.total)} in all.`,
+    trace: [{ tool: "record_sale", input: { items: items.length }, ok: true, summary: naira(r.total) }],
+    mode: "offline", proposals_created: 0,
+  };
+}
+
 const PERIOD_WORDS: Array<[RegExp, shop.Period]> = [
   [/\btoday\b/i, "today"], [/\byesterday\b/i, "yesterday"], [/this week/i, "this_week"],
   [/last (7|seven) days|past week|last week/i, "last_7_days"], [/this month/i, "this_month"], [/30 days|last month/i, "last_30_days"],
@@ -52,6 +94,17 @@ export function offlineReply(text: string, image?: ImageInput): AgentReply {
   const q = text.toLowerCase();
 
   if (image) return reply("Reading photos needs the Claude connection, which isn't set up on this server. Paste the price list as text and I'll read it.");
+
+  if (SOLD_WORDS.test(text)) {
+    const { items, unknown, unclear } = parseSaleText(text);
+    if (unclear.length) return reply("Nothing recorded yet. Which one did you mean?\n" + unclear.map((u) => `- "${u.said}": ${u.options.join(" or ")}`).join("\n"));
+    if (!items.length) return reply("I couldn't match those to your products. Try: sold 3 indomie, 2 milo");
+    const r = shop.recordSale(items.map(({ product_id, qty }) => ({ product_id, qty })), "owner");
+    trace.push({ tool: "record_sale", input: { items: items.length }, ok: true, summary: naira(r.total) });
+    return reply(`Recorded ${r.recorded.map((x) => `${x.qty} × ${x.name}`).join(", ")}, ${naira(r.total)} in all.` +
+      (unknown.length ? ` I couldn't match: ${unknown.join(", ")}.` : "") +
+      "\nAt closing, \"Close shop\" counts the shelf and catches the sales you didn't type.");
+  }
 
   const priced = text.split(/\r?\n/).filter((l) => /[a-z].*\d{2,}/i.test(l));
   if (priced.length >= 2 || /price ?list/i.test(q)) {

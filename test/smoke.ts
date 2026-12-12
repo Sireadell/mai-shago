@@ -5,7 +5,8 @@ const { getDb, verifyLog } = await import("../src/db.js");
 const shop = await import("../src/shop.js");
 const insights = await import("../src/insights.js");
 const { TOOLS, runTool } = await import("../src/tools.js");
-const { parsePriceText, offlineReply } = await import("../src/fallback.js");
+const { parsePriceText, offlineReply, quickSaleReply } = await import("../src/fallback.js");
+const closing = await import("../src/closeshop.js");
 const { suggestSellPrice, roundPrice } = await import("../src/pricing.js");
 
 getDb();
@@ -118,6 +119,39 @@ t("activity log is hash-chained and catches an edited record", () => {
   assert.equal(verifyLog().ok, false);
   getDb().prepare("UPDATE events SET detail = ? WHERE id=?").run(first.detail, first.id);
   assert.equal(verifyLog().ok, true);
+});
+
+t("close shop: a count records what sold, fixes stock, and builds a WhatsApp order", () => {
+  const sheet = closing.closeShopSheet();
+  assert.ok(sheet.items.length >= 8);
+  const [a, b] = sheet.items;
+  const before = { revenue: (shop.salesSummary("today") as any).totals.revenue };
+  const r = closing.closeShop([
+    { product_id: a.id, counted: a.on_shelf_by_books - 5 },   // 5 sold
+    { product_id: b.id, counted: b.on_shelf_by_books + 3 },   // more than the books: a correction, not a sale
+  ]);
+  assert.equal(r.from_count.units, 5);
+  assert.equal(r.from_count.revenue, 5 * a.sell_price);
+  assert.equal(shop.getProduct(a.id)!.stock_qty, a.on_shelf_by_books - 5);
+  assert.equal(shop.getProduct(b.id)!.stock_qty, b.on_shelf_by_books + 3);
+  assert.equal(r.corrected.length, 1);
+  assert.equal((shop.salesSummary("today") as any).totals.revenue, before.revenue + 5 * a.sell_price);
+  assert.throws(() => closing.closeShop([{ product_id: a.id, counted: -1 }]), /Bad count/);
+  for (const s of r.order.suppliers) {
+    assert.ok(s.whatsapp_url.startsWith("https://wa.me/?text="));
+    assert.ok(decodeURIComponent(s.whatsapp_url.slice(20)).includes(s.lines[0].name));
+  }
+  assert.ok(closing.morningBrief().last_close);
+});
+
+t("typed sales are recorded without the AI, and unclear names are asked about", () => {
+  const milo = shop.findProducts("milo sachet", 1)[0];
+  const r = quickSaleReply("sold 2 milo sachet");
+  assert.ok(r && /2 × Milo/.test(r.text));
+  assert.equal(quickSaleReply("sold 3 indomie"), null); // two Indomie sizes: not guessed
+  assert.match(offlineReply("sold 3 indomie").text, /Which one/);
+  assert.equal(quickSaleReply("sold 3 bananas"), null);
+  assert.ok(milo);
 });
 
 console.log(`\n${n} checks passed`);

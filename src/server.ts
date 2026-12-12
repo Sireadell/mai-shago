@@ -9,6 +9,7 @@ import * as shop from "./shop.js";
 import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
 import { runTool, TOOLS } from "./tools.js";
 import * as insights from "./insights.js";
+import * as closing from "./closeshop.js";
 import { provider, providerLabel } from "./llm.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { makeMcpServer } from "./mcp-server.js";
@@ -107,6 +108,12 @@ app.get("/api/log/verify", wrap((req) => {
   const edited = /\d/.test(row.detail) ? row.detail.replace(/\d[\d,]*/, "1") : row.detail + " (edited)";
   return { real, pretend: { id, original: row.detail, edited, result: verifyLog({ id, detail: edited }) } };
 }));
+
+// Close shop: count the fast movers, record what sold since the last count, build tomorrow's order.
+app.get("/api/close-shop", wrap(() => closing.closeShopSheet()));
+app.post("/api/close-shop", wrap((req) => closing.closeShop(req.body?.counts ?? [], "owner")));
+app.get("/api/order", wrap(() => closing.tomorrowsOrder()));
+app.get("/api/morning", wrap(() => closing.morningBrief()));
 
 app.post("/api/sale", wrap((req) => runTool("record_sale", { items: req.body?.items ?? [] }, "owner")));
 app.post("/api/restock", wrap((req) => runTool("record_restock", req.body ?? {}, "owner")));

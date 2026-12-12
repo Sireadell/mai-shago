@@ -13,7 +13,7 @@
 |---|---|---|---|
 | 0:00–0:30 | Slide 2 | Nothing | Mallam Sani's shop, WhatsApp price lists, 19% food inflation, some items sell at a loss. |
 | 0:30–1:20 | Chat | Tap "Sample WhatsApp screenshot", send. Wait for the reply (up to 40 s, you can cut the wait). | It reads every line, matches my products, warns Power Oil and Indomie Super Chicken now sell at a loss, Titus sardine isn't stocked. |
-| 1:20–2:00 | Approvals | Edit one price, Approve it. Tap "Keep" on another. | Every change waits for me. The agent can't change a price; only this button can. |
+| 1:20–2:00 | Approvals | Type PIN 1234. Edit one price, Approve it. Tap "Keep" on another. | Every change waits for me, behind my PIN. The agent can't change a price, and nothing goes below cost. |
 | 2:00–2:25 | Approvals | Open "Try to sneak a bad price", tap "Missing zero", then "Hidden instruction". | Even if the AI misreads a digit, or the list tries to give it orders, plain code holds the price. |
 | 2:25–3:00 | Stock | Reload. Show alert cards. Change supplier lead time 2 → 5 days. | Indomie and Coke run out tomorrow. Milo, Malt and Peak sachets sell faster in the December rush. Slower supplier, more alerts. |
 | 3:00–3:30 | Chat | Type "How much I gain for Indomie this week?" then "I get 150k, wetin I go buy?". Tap "Cheapest supplier". | It answers in Pidgin from my sales, plans whole cartons with ₦150,000. |

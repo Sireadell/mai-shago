@@ -1,6 +1,6 @@
 import { getDb } from "./db.js";
 import { CATEGORY_MARGINS, type Category } from "./catalog.js";
-import { marginOf, suggestSellPrice } from "./pricing.js";
+import { marginOf, suggestSellPrice, naira } from "./pricing.js";
 import { checkLine, checkFinalPrice, type Reason } from "./checker.js";
 import { appendEvent } from "./db.js";
 
@@ -410,8 +410,13 @@ export function decideProposal(id: number, decision: "approve" | "reject", final
     if (pp.check_verdict === "block")
       throw Object.assign(new Error(`The price checker held this: ${pp.check_reasons.filter((r) => r.level === "block").map((r) => r.text).join(" ")}`), { needs_override: true });
     const bad = checkFinalPrice(sell, pp.new_unit_cost, pp.suggested_sell);
+    if (bad?.code === "price_below_cost" || bad?.code === "bad_number") throw new Error(bad.text);
     if (bad) throw Object.assign(new Error(bad.text), { needs_override: true });
-  } else if (!(sell > 0)) throw new Error("That price is not a real number.");
+  } else {
+    // An override can skip the checker's warnings, but never sell below cost.
+    if (!(sell > 0)) throw new Error("That price is not a real number.");
+    if (sell <= pp.new_unit_cost) throw new Error(`${naira(sell)} is not above the cost of ${naira(pp.new_unit_cost)}, so every sale loses money. Even an override can't approve a price below cost.`);
+  }
   d.transaction(() => {
     d.prepare("UPDATE products SET cost_price=?, sell_price=?, updated_at=datetime('now') WHERE id=?").run(pp.new_unit_cost, sell, pp.product_id);
     d.prepare("UPDATE price_proposals SET status='approved', final_sell=?, decided_at=datetime('now') WHERE id=?").run(sell, id);

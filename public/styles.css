@@ -124,3 +124,8 @@ button.approve.anyway { background: transparent; color: #e57368; border: 1px sol
 .replay-list { margin-top: 8px; border-top: 1px solid #262626; padding-top: 6px; }
 .replay-list .bad { color: #e57368; }
 .stat .sim { font-style: normal; font-size: 10px; letter-spacing: .02em; color: var(--muted, #a8a296); border: 1px solid currentColor; border-radius: 6px; padding: 0 4px; margin-left: 4px; opacity: .8; }
+
+.pinbox{display:flex;flex-direction:column;gap:6px}
+.pinbox label{display:flex;align-items:center;gap:8px;font-weight:600}
+.pinbox input{width:90px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;font-size:16px;letter-spacing:3px}
+.pinbox .m{color:var(--muted);font-size:12.5px}

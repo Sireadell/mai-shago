@@ -56,7 +56,7 @@ text(s, 0.9, 5.4, 11, 0.5, "Runs free on Gemini  ·  MCP  ·  for Nigerian provi
 
 # 2 problem
 s = slide("Costs move every few weeks. Shop prices don't keep up.", "The problem")
-card(s, 0.7, 2.1, 3.9, 3.0, "12.8 million", ["micro businesses in wholesale and retail trade, a third of Nigeria's 38.4M micro firms. Provision stores are among them."], 34)
+card(s, 0.7, 2.1, 3.9, 3.0, "12.8 million", ["micro businesses in wholesale and retail trade, a third of Nigeria's 38.4M micro firms. Provision stores are one part; there is no official count of them alone."], 34)
 card(s, 4.75, 2.1, 3.9, 3.0, "19.13%", ["food inflation, year on year, October 2026. Wholesale costs move all the time."], 34)
 card(s, 8.8, 2.1, 3.9, 3.0, "1 WhatsApp", ["message or photo is how the new price list arrives. Then it's a notebook and memory."], 34)
 text(s, 0.7, 5.4, 12, 1, "Result: items sell below cost without anyone noticing, cash gets stuck in slow stock, and the owner loses an evening every time a list arrives.", 18, WHITE)
@@ -113,16 +113,17 @@ text(s, 0.7, 5.45, 12, 1, "A line counts as right only when it matches the right
 # 7 market & money
 s = slide("A big market and a simple way to pay.", "Business value")
 card(s, 0.7, 2.0, 3.9, 3.6, "Who pays", ["Shop owners: free for up to 20 products, then a small monthly fee.", "Wholesalers: send one list to hundreds of shops, see what they order."], 20, 15)
-card(s, 4.75, 2.0, 3.9, 3.6, "Proposed pricing", ["Shop plan: ₦3,000 a month, about the profit on two cartons of noodles.", "Wholesaler plan: per shop reached."], 20, 15)
+card(s, 4.75, 2.0, 3.9, 3.6, "Proposed pricing", ["Shop plan: ₦3,000 a month, about the profit on 2½ cartons of Indomie.", "Wholesaler plan: per shop reached."], 20, 15)
 card(s, 8.8, 2.0, 3.9, 3.6, "Why it spreads", ["Works on any phone browser, no install.", "Starts from what owners already get: the supplier's WhatsApp.", "Each wholesaler brings their shops."], 20, 15)
-text(s, 0.7, 5.75, 12, 0.8, "If 1% of the 12.8M trade businesses paid ₦3,000 a month: about ₦4.6 billion a year. Year 1 goal: 500 paying shops in Bauchi and Jos, about ₦18 million.", 16, WHITE)
+text(s, 0.7, 5.75, 12, 0.8, "Start in Bauchi and Jos: 500 paying shops in year 1 is about ₦18 million. 10,000 shops across the north is about ₦360 million a year.", 16, WHITE)
 footer(s, "Price and take-up are assumptions to test with shop owners, not yet validated.")
 
 # 8 competition
 s = slide("What shops use today, and what's missing.", "Competition")
 rows = [("", "Reads supplier lists", "Margin maths", "Approval + log", "Pidgin / Hausa"),
         ("Notebook + memory", "No", "By hand", "No log", "Yes"),
-        ("Kippa, Bumpa (records, online store)", "Not their focus", "Sales records", "Not their focus", "Not checked"),
+        ("Bumpa (records, online store)", "Not its focus", "Sales records", "Not its focus", "Not checked"),
+        ("Moniebook, Omata, Timart (records, WhatsApp AI)", "Not checked", "Sales records", "Not checked", "Not checked"),
         ("Omnibiz (ordering app)", "Own catalogue", "Not its focus", "Not its focus", "Not checked"),
         ("General AI chatbots", "Yes", "Model guesses", "No", "Partly"),
         ("Mai Shago", "Yes, text and photos", "Code, checked", "Enforced, tamper-proof", "Yes")]

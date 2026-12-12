@@ -66,11 +66,21 @@ app.get("/api/supplier-prices", wrap((req) => insights.supplierPrices(String(req
 app.get("/api/activity", wrap(() => shop.recentEvents(40)));
 
 // The only route that changes a selling price. Called from the owner's Approve / Reject buttons.
-app.post("/api/proposals/:id/decision", wrap((req) => {
-  const { decision, final_sell, override } = req.body ?? {};
-  if (decision !== "approve" && decision !== "reject") throw new Error("decision must be approve or reject");
-  return shop.decideProposal(Number(req.params.id), decision, final_sell ? Number(final_sell) : undefined, override === true);
-}));
+// Approving needs the owner PIN. On this public demo the PIN is shown on the Approve screen and in the README,
+// so judges can test it; a real shop sets its own with OWNER_PIN.
+const OWNER_PIN = process.env.OWNER_PIN || "1234";
+app.post("/api/proposals/:id/decision", async (req, res) => {
+  const { decision, final_sell, override, pin } = req.body ?? {};
+  if (decision === "approve" && String(pin ?? "").trim() !== OWNER_PIN) {
+    shop.logEvent("approval_blocked", `Approve tried on proposal #${Number(req.params.id)} without the right owner PIN. Nothing changed.`, "system");
+    await save();
+    return res.status(403).json({ error: "Wrong owner PIN, so nothing changed. On this demo the owner PIN is shown at the top of the Approve screen.", needs_pin: true });
+  }
+  return wrap(() => {
+    if (decision !== "approve" && decision !== "reject") throw new Error("decision must be approve or reject");
+    return shop.decideProposal(Number(req.params.id), decision, final_sell ? Number(final_sell) : undefined, override === true);
+  })(req, res);
+});
 
 // "Try to sneak a bad price through": runs typed lines through the same matching and price checker
 // the AI's reads go through, without saving anything and without using the AI.

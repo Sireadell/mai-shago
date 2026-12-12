@@ -19,7 +19,7 @@ Thank you sir`;
 async function api(path, body, method = "POST") {
   const r = await fetch(path, body ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json();
-  if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { needs_override: !!j.needs_override });
+  if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { needs_override: !!j.needs_override, needs_pin: !!j.needs_pin });
   return j;
 }
 
@@ -251,7 +251,7 @@ async function loadProposals() {
     }
     c.querySelectorAll("[data-act]").forEach((b) => (b.onclick = async () => {
       b.disabled = true;
-      const body = { decision: b.dataset.act, final_sell: c.querySelector("input")?.value };
+      const body = { decision: b.dataset.act, final_sell: c.querySelector(".price-edit input")?.value, pin: $("#ownerPin")?.value };
       try {
         if (b.dataset.act === "approve" && held && !confirm("The price checker held this line:\n\n" + p.check_reasons.filter((r) => r.level === "block").map((r) => "• " + r.text).join("\n") + "\n\nApprove it anyway?")) { b.disabled = false; return; }
         await api(`/api/proposals/${p.id}/decision`, { ...body, override: held });
@@ -260,7 +260,7 @@ async function loadProposals() {
         if (e.needs_override && confirm(e.message + "\n\nUse this price anyway?")) {
           try { await api(`/api/proposals/${p.id}/decision`, { ...body, override: true }); c.style.opacity = 0.4; setTimeout(loadProposals, 250); loadOverview(); return; }
           catch (e2) { alert(e2.message); }
-        } else if (!e.needs_override) alert(e.message);
+        } else if (!e.needs_override) { alert(e.message); if (e.needs_pin) $("#ownerPin")?.focus(); }
         b.disabled = false;
       }
     }));

@@ -99,6 +99,9 @@ t("price checker holds an AI misread, and approval refuses it without the owner'
   const ok = shop.createPriceBatch(parsePriceText("Indomie 70g ctn x42 - 10,080"), { source: "text", extracted_by: "test", actor: "agent" }).proposals[0];
   assert.notEqual(ok.check_verdict, "block", JSON.stringify(ok.check_reasons));
   assert.throws(() => shop.decideProposal(ok.id, "approve", 200), /not above the cost/);
+  // an override can't push a price below cost either (e.g. ₦1)
+  assert.throws(() => shop.decideProposal(ok.id, "approve", 1, true), /Even an override/);
+  assert.throws(() => shop.decideProposal(p.id, "approve", 1, true), /Even an override/);
   shop.decideProposal(ok.id, "approve");
   shop.decideProposal(p.id, "reject");
 });

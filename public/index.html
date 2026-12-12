@@ -65,6 +65,10 @@
       <h2>Price changes</h2>
       <p>Mai Shago suggests, you decide. Nothing changes on your shelf until you approve.</p>
     </div>
+    <div class="card pinbox">
+      <label>Owner PIN <input id="ownerPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" /></label>
+      <span class="m">Judges: the demo owner PIN is <b>1234</b>. Only the owner's PIN can approve a price; a wrong PIN changes nothing and is written to the Log.</span>
+    </div>
     <details class="card trybox" id="trybox">
       <summary><b>Try to sneak a bad price past the checker</b><span class="m">Every price the AI reads goes through plain-code checks it can't skip. Test them here (no AI used, nothing saved).</span></summary>
       <div class="chips small" id="tryChips">

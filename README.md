@@ -16,7 +16,8 @@
    Mai Shago reads it, works out each unit cost from the carton size, and spots that **Power Oil and
    Indomie Super Chicken now sell at a loss or break-even**. A Titus sardine line is left alone because
    the shop doesn't stock it.
-3. Open **Approve**. Each suggestion shows old and new cost, the suggested price, the margin and the
+3. Open **Approve** and type the owner PIN. **On this public demo the owner PIN is `1234`** (it's also shown
+   on the Approve screen). Each suggestion shows old and new cost, the suggested price, the margin and the
    weekly profit change. Edit one, approve it, keep the old price on another. Nothing changed until you tapped.
 4. Still on **Approve**, open **Try to sneak a bad price past the checker** and tap a preset (missing zero,
    extra zero, the same item at two prices, an instruction hidden in the list). Plain code, not the AI,
@@ -88,7 +89,9 @@ Design choices:
    says comes from a tool result.
 2. **Human approval is enforced by the architecture, not by a prompt.** There is no approve or set-price
    tool, for the agent or over MCP. `propose_price_updates` writes proposals; only the owner's button
-   calls `decideProposal`. A test checks this (`test/smoke.ts`).
+   calls `decideProposal`, and the server only accepts an approval with the owner PIN (`OWNER_PIN`, `1234`
+   on the demo). A wrong PIN changes nothing and is written to the log. No price can be approved at or below
+   cost, even with an override. Tests check this (`test/smoke.ts`).
 3. **Everything is logged.** Each sale, delivery, price list read and decision goes in an audit log with
    who did it: owner, agent or system.
 4. **One tool set, two doors.** The in-app agent and the MCP server share `src/tools.ts`, so other agents
@@ -138,7 +141,7 @@ within 1.5%, or correctly left unmatched.
 The AI reads the list, but plain code checks every price before it reaches the Approve screen: pack maths,
 an extra or missing zero, a carton price read as one unit, a cost far outside what this supplier charged
 before, the same item at two prices, a price at or below cost, and text in the list that tries to give the
-AI orders. A held price can only be approved with a second, deliberate tap.
+AI orders. A held price can only be approved with a second, deliberate tap, and never below cost.
 
 `npm run eval:checker` plants 9 kinds of mistake in a price for each of the 53 products, plus 3 honest
 prices each:

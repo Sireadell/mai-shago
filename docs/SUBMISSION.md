@@ -18,11 +18,13 @@ inflation was 19.13% year on year in October 2026 (NBS), so wholesalers send new
 weeks, usually as a WhatsApp message or a photo. Owners reprice from memory, and items quietly end up
 selling at a loss.
 
-What shops use today: a notebook and memory; bookkeeping and online-store apps such as Kippa and Bumpa,
-which record sales; and ordering apps such as Omnibiz, which sells from its own catalogue. None of them reads
-the price list a supplier sends on WhatsApp and turns it into checked shop prices. If 1% of the 12.8 million
-trade businesses paid the proposed ₦3,000 a month, that is about ₦4.6 billion a year; a first-year goal of 500
-paying shops in Bauchi and Jos is about ₦18 million. Price and take-up are assumptions to test with owners.
+What shops use today: a notebook and memory; record-keeping and online-store apps such as Bumpa and Moniepoint's
+Moniebook; WhatsApp AI assistants such as Omata and Timart; and ordering apps such as Omnibiz, which sells from its
+own catalogue. As far as we could find, none of them takes the price list a supplier sends, checks every price in
+code and waits for the owner's approval. Provision stores are one part of the 12.8 million trade businesses, and
+there is no official count of them alone, so we size from where we start: 500 paying shops in Bauchi and Jos at the
+proposed ₦3,000 a month (about the profit on 2½ cartons of Indomie) is about ₦18 million in year one, and 10,000
+shops across the north is about ₦360 million a year. Price and take-up are assumptions to test with owners.
 
 Mai Shago ("shopkeeper" in Hausa) is a tool-use agent that runs on Gemini's free tier, with Claude as a drop-in
 alternative, so a shop pays nothing for the AI to start. The owner forwards the price list as text,
@@ -35,11 +37,12 @@ Before any suggestion reaches the owner, plain code checks the price the model r
 or extra zero, a carton price read as one unit, a cost far outside what that supplier charged before, the
 same item at two prices, a price at or below cost, and text in the list that tries to give the AI orders. In
 a test with 477 planted mistakes it held 465 (97%) and wrongly held none of 159 honest prices. A held price
-needs a second, deliberate tap to approve. Judges can try to sneak a bad price past it on the live demo.
+needs a second, deliberate tap to approve, and no price can ever be approved at or below cost. Judges can try to sneak a bad price past it on the live demo.
 
 The owner sees each suggestion with the new margin and how much more or less profit it makes a week, edits
 it if they like, and approves or keeps the old price. The agent has no tool that can change a price; only
-the owner's button can. Every action goes in an audit log where each record is chained to the one before it
+the owner's button can, and the server checks the owner's PIN on every approval (on the public demo the PIN
+is 1234 and shown on the screen, so judges can test it; a wrong PIN changes nothing and is logged). Every action goes in an audit log where each record is chained to the one before it
 by a SHA-256 hash, so an edit to any past record is caught at that record; the demo has a button to try it.
 
 Mai Shago also watches how fast each item sells. It compares this week's pace with the three weeks before,
@@ -66,7 +69,7 @@ Claude, a 14-case price-list accuracy eval (39/39 typed lines, 16/16 photo lines
 price-checker eval. Two real Gemini runs on the sample photos are saved and replay in the app, so judges can
 watch the agent work even when the free tier's daily limit has run out.
 
-**Links:** GitHub: https://github.com/Sireadell/mai-shago (make public before submitting) · Live demo: https://mai-shago.vercel.app · Video: _(upload MP4)_ · Slides: _(upload PDF)_ · Cover: _(upload 16:9)_
+**Links:** GitHub: https://github.com/Sireadell/mai-shago · Live demo: https://mai-shago.vercel.app (owner PIN 1234) · Video: _(upload MP4)_ · Slides: _(upload PDF)_ · Cover: _(upload 16:9)_
 
 ---
 

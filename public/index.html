@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mai Shago · AI shopkeeper agent</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0b0b'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='%23D4A537' font-family='Arial' font-weight='700'>M</text></svg>" />
-<link rel="stylesheet" href="/styles.css?v=4" />
+<link rel="stylesheet" href="/styles.css?v=5" />
 </head>
 <body>
 <header class="top">
@@ -34,6 +34,7 @@
     <div class="chips" id="chips">
       <button data-close="1" class="close-chip">Close shop: count and order</button>
       <button data-morning="1">Morning brief</button>
+      <button data-q="Who owes me?">Who owes me (bashi)</button>
       <button data-replay="whatsapp" class="replay-chip">▶ Recorded AI run: WhatsApp screenshot</button>
       <button data-replay="paper" class="replay-chip">▶ Recorded AI run: handwritten list</button>
       <button data-q="What's my profit on Indomie this week?">Profit on Indomie</button>
@@ -100,6 +101,20 @@
     <div id="stockList"></div>
   </section>
 
+  <!-- CREDIT -->
+  <section class="view" id="view-credit">
+    <div class="view-head"><h2>Credit (bashi)</h2><p>Goods given now, paid later. Each credit sale is also a normal sale, so stock and profit stay right. You can also just tell the chat: "Musa took 2 peak sachet on credit" or "Musa paid 5000".</p></div>
+    <div id="creditTotal" class="card"></div>
+    <form class="card credit-form" id="creditForm">
+      <b>New credit sale</b>
+      <input id="crName" placeholder="Customer name" maxlength="40" required />
+      <input id="crItems" placeholder="What they took, e.g. 2 milo sachet, 1 indomie 70g" required />
+      <input id="crPhone" placeholder="WhatsApp number (optional), e.g. 0803…" inputmode="tel" />
+      <button class="cta wide" type="submit">Write it in the book</button>
+    </form>
+    <div id="creditList"></div>
+  </section>
+
   <!-- LOG -->
   <section class="view" id="view-log">
     <div class="view-head"><h2>Activity</h2><p>Everything the assistant and you did, in order. Each record is locked to the one before it, so no one can quietly change the history.</p></div>
@@ -117,6 +132,7 @@
   <button data-tab="chat" class="active">Chat</button>
   <button data-tab="approvals">Approve <i id="badge" hidden></i></button>
   <button data-tab="stock">Stock</button>
+  <button data-tab="credit">Credit</button>
   <button data-tab="log">Log</button>
 </nav>
 
@@ -137,6 +153,6 @@
   <div id="closeBody"></div>
 </dialog>
 
-<script src="/app.js?v=5" type="module"></script>
+<script src="/app.js?v=6" type="module"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
 import { getDb } from "./db.js";
 import * as shop from "./shop.js";
 import * as insights from "./insights.js";
+import * as credit from "./credit.js";
 import { naira } from "./pricing.js";
 
 const SHEET_SIZE = 12;
@@ -126,6 +127,7 @@ export function morningBrief() {
     yesterday: y.totals,
     last_close: lastClose(),
     pending_price_changes: shop.listProposals("pending").length,
+    credit: (() => { const c = credit.whoOwesMe(); return { total_owed: c.total_owed, debtor_count: c.debtor_count, overdue: c.overdue, biggest: c.debtors[0] ? { name: c.debtors[0].name, owes: c.debtors[0].owes, owing_days: c.debtors[0].owing_days } : null }; })(),
     order: tomorrowsOrder(),
   };
 }

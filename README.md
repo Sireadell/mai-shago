@@ -31,10 +31,13 @@
    **Send on WhatsApp** button per supplier. Next morning the app opens on a **morning brief** with
    yesterday's numbers and that order. Typing "sold 2 milo sachet" in Chat also records a sale, by plain
    code, without using the AI.
-7. In **Log**, tap **Check the log**, then **Pretend someone edited a record**. Every record is chained to
+7. **Credit** tab (bashi): who owes the shop, for how long, with **Remind on WhatsApp** and **Record payment**
+   for each. In Chat, "Musa took 2 peak sachet on credit", "Musa paid 5000" and "who owes me?" work by plain
+   code, without the AI. A credit sale is also a normal sale, so stock and profit stay right.
+8. In **Log**, tap **Check the log**, then **Pretend someone edited a record**. Every record is chained to
    the one before it, so an edit is caught at the exact record.
-8. Agents: point any MCP client at `https://mai-shago.vercel.app/mcp` (Streamable HTTP). It gets the same
-   14 tools, and still can't approve a price.
+9. Agents: point any MCP client at `https://mai-shago.vercel.app/mcp` (Streamable HTTP). It gets the same
+   17 tools, and still can't approve a price.
 
 **Reset demo data** at the bottom of the **Log** tab puts everything back. The AI runs on Gemini's free tier (20 requests a
 day); when that runs out the app switches to its rules reader for typed lists and says so.
@@ -68,11 +71,12 @@ history is simulated, so the restock alerts have a month of sales to work from.
 | **Close shop** at closing time: a 2-minute count of the fast sellers | Records what sold since the last count (shelf by the books minus the count) at today's price, fixes the stock, and builds tomorrow's order, one WhatsApp message per supplier, opened ready to send |
 | Opening the app on a new day | **Morning brief**: yesterday's sales and profit, what last night's count showed, and the order to send |
 | "sold 2 milo sachet, 3 indomie chicken" | Records the sales by plain code, no AI needed; asks which one when a name fits two products ("indomie": 70g or 120g?) |
+| "Musa took 2 peak sachet on credit" · "Musa paid 5000" · "Who owes me?" | **Credit book (bashi)**: records the sale and what the customer owes, takes payments off (never more than owed), lists who owes and for how long, and writes a polite WhatsApp reminder for each. The morning brief says the total owed and who is two weeks late |
 | "Profit on Indomie this week?" | Revenue, cost, profit and margin for any product and period, in Lagos time |
 | "I get ₦150k, wetin I go buy?" | A restock plan in whole cartons: items about to run out first, then the best profit per naira, never more than two weeks' stock |
 | "Who sells Peak cheapest?" | Every supplier's latest quote and how much the cost has risen |
 | "Today's brief" | Sales and profit vs yesterday, top earners, restock alerts, what waits for approval |
-| Claude Desktop or any MCP client | The same 14 tools, over MCP: hosted at `/mcp` or local over stdio |
+| Claude Desktop or any MCP client | The same 17 tools, over MCP: hosted at `/mcp` or local over stdio |
 
 ## How it's built
 
@@ -84,7 +88,7 @@ history is simulated, so the restock alerts have a month of sales to work from.
      │
  Agent loop: Gemini (free tier) or Claude, picked by env · tool use · vision
      │
- 14 shop tools ── pricing engine (plain code) ── SQLite: products, sales, restocks,
+ 17 shop tools ── pricing engine (plain code) ── SQLite: products, sales, restocks,
                                                   supplier quotes, proposals, audit log
                                                   (on Vercel, saved to a private Blob file after
                                                    each change, so approvals survive a reload)
@@ -218,7 +222,7 @@ items). Sample images are in `test/fixtures/` and `public/samples/`.
 1. **Defined need:** Nigeria has millions of small provision shops and kiosks. Most reprice by memory or a
    notebook, and inflation changes costs every few weeks, so items quietly sell at a loss and best sellers run out.
 2. **Working agent:** live at https://mai-shago.vercel.app with no sign-up, on real items and supplier quotes from
-   a Bauchi store. Gemini picks from 14 tools; other agents use the same tools over MCP.
+   a Bauchi store. Gemini picks from 17 tools; other agents use the same tools over MCP.
 3. **Human agency:** the agent does the reading and the maths. The owner decides every price, sees why, and can
    override it. Only the owner's PIN-protected button changes a price, the agent has no approve tool (a test
    fails the build if one is added), and nothing can be approved at or below cost. Every action is logged with
@@ -238,7 +242,7 @@ items). Sample images are in `test/fixtures/` and `public/samples/`.
 3. Voice notes in Hausa and Pidgin.
 4. Shared supplier price feed across shops in a market, with consent.
 5. Point-of-sale sync and offline-first phone app.
-6. Credit sales ("book") tracking for regular customers.
+6. Credit book reminders sent on a schedule over WhatsApp Business, and a customer-facing statement link.
 
 ## Project layout
 
@@ -246,8 +250,10 @@ items). Sample images are in `test/fixtures/` and `public/samples/`.
 src/llm.ts        picks the provider (Gemini, Claude or offline)
 src/gemini.ts     Gemini tool loop (REST generateContent, function ids, thought signatures)
 src/agent.ts      Claude tool loop, system prompt, history handling
-src/tools.ts      the 14 tools (shared by agent and MCP)
+src/tools.ts      the 17 tools (shared by agent and MCP)
 src/shop.ts       products, sales, stock, matching, price proposals, approvals
+src/credit.ts     credit book (bashi): credit sales, payments, who owes, WhatsApp reminders
+src/closeshop.ts  close-shop count, tomorrow's order, morning brief
 src/insights.ts   restock alerts, restock planner, supplier comparison, profit impact, daily brief
 src/pricing.ts    margin and naira rounding
 src/fallback.ts   offline mode

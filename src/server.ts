@@ -3,11 +3,12 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { getDb, resetDb, verifyLog } from "./db.js";
-import { parsePriceText } from "./fallback.js";
+import { parsePriceText, parseSaleText } from "./fallback.js";
 import { instructionReason } from "./checker.js";
 import * as shop from "./shop.js";
 import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
 import { runTool, TOOLS } from "./tools.js";
+import * as credit from "./credit.js";
 import * as insights from "./insights.js";
 import * as closing from "./closeshop.js";
 import { provider, providerLabel } from "./llm.js";
@@ -116,6 +117,17 @@ app.get("/api/close-shop", wrap(() => closing.closeShopSheet()));
 app.post("/api/close-shop", wrap((req) => closing.closeShop(req.body?.counts ?? [], "owner")));
 app.get("/api/order", wrap(() => closing.tomorrowsOrder()));
 app.get("/api/morning", wrap(() => closing.morningBrief()));
+
+// Credit book ("bashi").
+app.get("/api/credit", wrap(() => credit.whoOwesMe()));
+app.post("/api/credit/sale", wrap((req) => {
+  const { customer, phone, items } = req.body ?? {};
+  const parsed = parseSaleText(String(items ?? "").slice(0, 500));
+  if (parsed.unclear.length) throw new Error("Which one? " + parsed.unclear.map((u) => `"${u.said}": ${u.options.join(" or ")}`).join("; "));
+  if (parsed.unknown.length) throw new Error(`I couldn't match: ${parsed.unknown.join(", ")}. Try names like: 2 milo sachet, 1 indomie 70g`);
+  return credit.recordCreditSale(String(customer ?? ""), parsed.items.map(({ product_id, qty }) => ({ product_id, qty })), "owner", phone ? String(phone) : null);
+}));
+app.post("/api/credit/payment", wrap((req) => credit.recordPayment(String(req.body?.customer ?? ""), Number(req.body?.amount), "owner")));
 
 app.post("/api/sale", wrap((req) => runTool("record_sale", { items: req.body?.items ?? [] }, "owner")));
 app.post("/api/restock", wrap((req) => runTool("record_restock", req.body ?? {}, "owner")));

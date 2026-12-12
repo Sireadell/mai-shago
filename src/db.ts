@@ -46,9 +46,13 @@ export function freshenDemo(d: Database.Database, now = new Date()) {
   if (!(days > 0)) return 0;
   const shift = days * 86_400_000;
   const rows = d.prepare("SELECT id, sold_at FROM sales WHERE sold_at <= ?").all(row.value) as Array<{ id: number; sold_at: string }>;
+  const credit = d.prepare("SELECT id, created_at FROM credit_entries WHERE created_at <= ?").all(row.value) as Array<{ id: number; created_at: string }>;
   const upd = d.prepare("UPDATE sales SET sold_at=? WHERE id=?");
+  const updC = d.prepare("UPDATE credit_entries SET created_at=? WHERE id=?");
+  const moved = (t: string) => new Date(Math.min(now.getTime(), new Date(t).getTime() + shift)).toISOString();
   d.transaction(() => {
-    for (const r of rows) upd.run(new Date(Math.min(now.getTime(), new Date(r.sold_at).getTime() + shift)).toISOString(), r.id);
+    for (const r of rows) upd.run(moved(r.sold_at), r.id);
+    for (const r of credit) updC.run(moved(r.created_at), r.id);
     d.prepare("UPDATE settings SET value=? WHERE key='seed_until'").run(new Date(Math.min(now.getTime(), until.getTime() + shift)).toISOString());
   })();
   return days;
@@ -57,6 +61,10 @@ export function freshenDemo(d: Database.Database, now = new Date()) {
 function migrate(d: Database.Database) {
   d.exec(`
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, phone TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')));
+  CREATE TABLE IF NOT EXISTS credit_entries (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id),
+    kind TEXT NOT NULL CHECK (kind IN ('credit','payment')), amount INTEGER NOT NULL CHECK (amount > 0), note TEXT, created_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY,
     sku TEXT UNIQUE NOT NULL,
@@ -232,10 +240,28 @@ export function seed(d: Database.Database, days = 30) {
       }
     }
     seedSupplierHistory(d, now);
+    seedCredit(d, now);
     setSetting.run("seed_until", now.toISOString());
     appendEvent(d, "seed", `Loaded ${CATALOG.length} products and ${days} days of sales`, "system");
   });
   tx();
+}
+
+/** Demo credit book: a few regulars, dated relative to today (names are made up; the demo's sales are simulated too). */
+function seedCredit(d: Database.Database, now: Date) {
+  const ins = d.prepare("INSERT INTO customers(name, phone) VALUES (?, NULL)");
+  const e = d.prepare("INSERT INTO credit_entries(customer_id, kind, amount, note, created_at) VALUES (?,?,?,?,?)");
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const book: Array<[string, Array<[number, "credit" | "payment", number, string | null]>]> = [
+    ["Mama Ngozi", [[19, "credit", 8400, "1 × carton of noodles"], [12, "payment", 3000, null], [6, "credit", 2600, "2 × Peak sachet, 1 × sugar"]]],
+    ["Malam Musa", [[9, "credit", 12300, "Rice, oil and Maggi for the week"]]],
+    ["Halima", [[3, "credit", 4200, "Milo, bread spread, biscuits"], [1, "payment", 2000, null]]],
+    ["Uncle Sunday", [[25, "credit", 6000, "Drinks for a naming ceremony"], [10, "payment", 6000, null]]],
+  ];
+  for (const [name, entries] of book) {
+    const id = Number(ins.run(name).lastInsertRowid);
+    for (const [days, kind, amount, note] of entries) e.run(id, kind, amount, note, ago(days));
+  }
 }
 
 // Real past supplier quotes from the shop's Price Keeper (carton prices the owner paid, June to October 2026),
@@ -293,7 +319,8 @@ export function resetDb() {
   // The reset itself goes on the new log, with where the old log ended, so a reset can't hide history quietly.
   const head = d.prepare("SELECT COUNT(*) AS n, (SELECT hash FROM events ORDER BY id DESC LIMIT 1) AS hash FROM events").get() as { n: number; hash: string | null };
   d.exec(`DELETE FROM events; DELETE FROM price_proposals; DELETE FROM price_batches; DELETE FROM restocks;
-          DELETE FROM sales; DELETE FROM products; DELETE FROM settings;`);
+          DELETE FROM sales; DELETE FROM products; DELETE FROM settings;
+          DELETE FROM credit_entries; DELETE FROM customers;`);
   seed(d);
   appendEvent(d, "reset", `Demo data was reset. The old log had ${head.n} records, ending in hash ${(head.hash ?? GENESIS).slice(0, 16)}…`, "system");
 }

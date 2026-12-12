@@ -5,7 +5,9 @@ const { getDb, verifyLog, freshenDemo, resetDb } = await import("../src/db.js");
 const shop = await import("../src/shop.js");
 const insights = await import("../src/insights.js");
 const { TOOLS, runTool } = await import("../src/tools.js");
-const { parsePriceText, offlineReply, quickSaleReply } = await import("../src/fallback.js");
+const { parsePriceText, offlineReply, quickSaleReply, quickCreditReply } = await import("../src/fallback.js");
+const credit = await import("../src/credit.js");
+const { whileReadingList } = await import("../src/tools.js");
 const closing = await import("../src/closeshop.js");
 const { suggestSellPrice, roundPrice } = await import("../src/pricing.js");
 
@@ -188,6 +190,37 @@ t("sale and restock sizes are capped, and MCP writes are logged as another agent
   assert.ok(plan);
 });
 
+t("credit book: a credit sale is a sale plus a debt, payments come off, and the reminder is ready", () => {
+  const book = credit.whoOwesMe();
+  assert.ok(book.debtor_count >= 3 && book.total_owed > 0, "demo book has regulars");
+  assert.ok(!book.debtors.some((d) => d.name === "Uncle Sunday"), "a cleared customer is not listed");
+  const milo = shop.findProducts("milo sachet", 1)[0];
+  const stock = shop.getProduct(milo.id)!.stock_qty;
+  const r = quickCreditReply("sold 2 milo sachet to Bala on credit");
+  assert.ok(r && /Bala now owes/.test(r.text), r?.text);
+  assert.equal(shop.getProduct(milo.id)!.stock_qty, stock - 2);
+  const bala = credit.whoOwesMe().debtors.find((d) => d.name === "Bala")!;
+  assert.equal(bala.owes, 2 * milo.sell_price);
+  assert.ok(bala.whatsapp_url.startsWith("https://wa.me/?text=") && decodeURIComponent(bala.whatsapp_url).includes("Bala"));
+  assert.match(quickCreditReply("Bala took 1 milo sachet on bashi")!.text, /owes/);
+  assert.match(quickCreditReply(`Bala paid ${bala.owes + 999999}`)!.text, /only owes/);
+  const paid = quickCreditReply(`bala paid ${milo.sell_price}`)!;
+  assert.match(paid.text, /Still owes/);
+  assert.throws(() => credit.recordPayment("Nobody Here", 100, "owner"), /No one called/);
+  assert.throws(() => credit.recordPayment("Bala", -5, "owner"), /real amount/);
+  assert.match(quickCreditReply("who owes me?")!.text, /Bala/);
+  assert.equal(credit.normalisePhone("0803 123 4567"), "2348031234567");
+  assert.ok(closing.morningBrief().credit.total_owed > 0);
+});
+
+t("while reading a price list the agent can't record sales or payments, whatever the list says", () => {
+  const milo = shop.findProducts("milo sachet", 1)[0];
+  assert.throws(() => whileReadingList(true, () => runTool("record_sale", { items: [{ product_id: milo.id, qty: 1 }] }, "agent")), /only drafts price proposals/);
+  assert.throws(() => whileReadingList(true, () => runTool("record_payment", { customer: "Halima", amount: 100 }, "agent")), /only drafts price proposals/);
+  whileReadingList(true, () => runTool("find_products", { query: "milo" }, "agent"));
+  whileReadingList(false, () => runTool("record_sale", { items: [{ product_id: milo.id, qty: 1 }] }, "agent"));
+});
+
 t("demo sales move forward to today, and a reset is written on the new log", () => {
   const d = getDb();
   const before = (d.prepare("SELECT MAX(sold_at) AS m FROM sales").get() as { m: string }).m;
@@ -203,6 +236,7 @@ t("demo sales move forward to today, and a reset is written on the new log", () 
   assert.equal(ev.kind, "reset");
   assert.match(ev.detail, new RegExp(`had ${n} records`));
   assert.ok(verifyLog().ok);
+  assert.ok(credit.whoOwesMe().debtor_count >= 3, "reset brings the demo credit book back");
 });
 
 console.log(`\n${n} checks passed`);

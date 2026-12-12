@@ -61,16 +61,21 @@ button that opens WhatsApp with the order written; the owner picks the chat and 
 the app opens on a brief with yesterday's numbers and that order. A typed "sold 2 milo sachet" is recorded by
 plain code too, without spending AI quota, and when a name fits two products it asks which one.
 
+Most shops also sell on credit ("bashi") to regulars and keep it in a notebook. Mai Shago keeps the credit
+book: "Musa took 2 peak sachet on credit" records the sale and the debt, "Musa paid 5000" takes it off, and
+the Credit tab lists who owes and for how long, with a polite WhatsApp reminder for each. The morning brief
+says the total owed and who is two weeks late.
+
 The same agent answers questions about the shop: profit on a product this week, what to restock,
 which items tie up cash, which supplier is cheapest, how much a cost has risen. "I get ₦150k, wetin I go
-buy?" gets a restock plan in whole cartons that covers the alerted items first. All 14 tools are also
+buy?" gets a restock plan in whole cartons that covers the alerted items first. All 17 tools are also
 an MCP server, so Claude Desktop or any other agent can work with the shop.
 
 **Human+Tech Week fit:**
 1. Defined need: provision-store owners reprice from memory while supplier costs change every few weeks, so
    items quietly sell at a loss and best sellers run out.
 2. Working agent: live at mai-shago.vercel.app with no sign-up, on 53 real items and supplier quotes from a
-   Bauchi store. Gemini picks from 14 tools; other agents use the same tools over MCP.
+   Bauchi store. Gemini picks from 17 tools; other agents use the same tools over MCP.
 3. Human agency: the agent reads and suggests; only the owner's PIN-protected button changes a price, there is
    no approve tool for the agent (a test fails the build if one is added), and nothing can be approved at or
    below cost. Every action is in a hash-chained log that says who did it.
@@ -83,7 +88,7 @@ an MCP server, so Claude Desktop or any other agent can work with the shop.
 **Architecture (for the form):**
 
 Phone web app → Express API → agent loop on Gemini (free tier, tool use + vision; Claude selectable by
-env) → 14 shared tools → deterministic pricing, restock-alert and planning code → SQLite (products, sales, restocks,
+env) → 17 shared tools → deterministic pricing, restock-alert and planning code → SQLite (products, sales, restocks,
 supplier quotes, price proposals, audit log; on Vercel it is saved to a private Blob file after each change, so the
 shared demo keeps approvals across reloads). The same tools are exposed over MCP: hosted at /mcp (Streamable HTTP) and locally over stdio. Price changes
 are proposals; the only route that applies one is the owner's approval endpoint. An offline rules-only

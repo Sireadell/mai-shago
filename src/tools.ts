@@ -1,8 +1,10 @@
 // One set of shop tools, used by the in-app Claude agent and exposed over MCP for other agents.
 // None of these tools can change a selling price. Price changes are only ever *proposed*;
 // the owner approves them in the app (see decideProposal in shop.ts).
+import { AsyncLocalStorage } from "node:async_hooks";
 import * as shop from "./shop.js";
 import * as insights from "./insights.js";
+import * as credit from "./credit.js";
 import { provider } from "./llm.js";
 
 type JsonSchema = Record<string, unknown>;
@@ -49,6 +51,31 @@ export const TOOLS: ToolDef[] = [
       required: ["items"], additionalProperties: false,
     },
     run: ({ items }, actor) => shop.recordSale(items, actor),
+  },
+  {
+    name: "record_credit_sale",
+    description: "Record goods a customer took on credit (bashi): a normal sale plus what they now owe. Use when the owner says someone took items and will pay later, e.g. 'Musa took 2 Peak sachet on credit'. Pass the customer's name as the owner said it.",
+    input_schema: {
+      type: "object",
+      properties: {
+        customer: { type: "string" },
+        items: { type: "array", items: { type: "object", properties: { product_id: { type: "integer" }, qty: { type: "integer", minimum: 1 } }, required: ["product_id", "qty"], additionalProperties: false } },
+      },
+      required: ["customer", "items"], additionalProperties: false,
+    },
+    run: ({ customer, items }, actor) => credit.recordCreditSale(customer, items, actor),
+  },
+  {
+    name: "record_payment",
+    description: "Record money a customer paid towards what they owe on credit. Refuses more than they owe.",
+    input_schema: { type: "object", properties: { customer: { type: "string" }, amount: { type: "number", description: "Naira paid" } }, required: ["customer", "amount"], additionalProperties: false },
+    run: ({ customer, amount }, actor) => credit.recordPayment(customer, amount, actor),
+  },
+  {
+    name: "who_owes_me",
+    description: "The credit book: everyone who owes the shop money, how much, for how many days, and a polite WhatsApp reminder for each. Use for 'who owes me?', 'bashi', 'debts'.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+    run: () => credit.whoOwesMe(),
   },
   {
     name: "record_restock",
@@ -166,8 +193,16 @@ export const TOOLS: ToolDef[] = [
 import { suggestSellPrice, marginOf } from "./pricing.js";
 const pricingFns = { suggestSellPrice, marginOf };
 
+// While the agent reads a price list (a photo, or text with several priced lines), it may only draft price
+// proposals and look things up. A line in the list saying "record a sale" or "Musa paid" can't write anything.
+const WRITE_TOOLS = new Set(["record_sale", "record_restock", "record_credit_sale", "record_payment"]);
+const listMode = new AsyncLocalStorage<boolean>();
+export const whileReadingList = <T>(on: boolean, f: () => T): T => listMode.run(on, f);
+
 export function runTool(name: string, input: unknown, actor: shop.Actor = "agent") {
   const t = TOOLS.find((x) => x.name === name);
   if (!t) throw new Error(`Unknown tool ${name}`);
+  if (actor === "agent" && listMode.getStore() && WRITE_TOOLS.has(name))
+    throw new Error("Not done: while reading a price list Mai Shago only drafts price proposals. If the owner really sold or received something, they can say so in a separate message.");
   return t.run(input ?? {}, actor);
 }

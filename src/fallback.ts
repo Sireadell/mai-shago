@@ -3,6 +3,7 @@
 import * as shop from "./shop.js";
 import { naira, pct } from "./pricing.js";
 import * as insights from "./insights.js";
+import * as credit from "./credit.js";
 import type { AgentReply, ImageInput, TraceStep } from "./agent.js";
 
 // kwali / katan = carton and buhu = bag in Hausa
@@ -88,11 +89,53 @@ const PERIOD_WORDS: Array<[RegExp, shop.Period]> = [
   [/last (7|seven) days|past week|last week/i, "last_7_days"], [/this month/i, "this_month"], [/30 days|last month/i, "last_30_days"],
 ];
 
+// Credit book ("bashi") in plain words, without the AI:
+//   "sold 2 milo sachet to Musa on credit" · "Halima took 1 peak sachet on bashi" · "Musa paid 5000" · "who owes me?"
+const CREDIT_SALE_A = /^\s*(?:i\s+)?(?:just\s+)?(?:sold|sell|gave|give|don\s+give|don\s+sell)\s+(.+?)\s+(?:to|for|give)\s+(.+?)\s+(?:on\s+)?(?:credit|bashi)\s*[.!]?\s*$/i;
+const CREDIT_SALE_B = /^\s*(.+?)\s+(?:took|take|carried|carry|collected|don\s+carry|don\s+take)\s+(.+?)\s+(?:on\s+)?(?:credit|bashi)\s*[.!]?\s*$/i;
+const PAYMENT = /^\s*(.+?)\s+(?:paid|pays|has\s+paid|don\s+pay|ya\s+biya|ta\s+biya)\s+(?:me\s+)?(?:₦|n|ngn)?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(k)?\b/i;
+const WHO_OWES = /\b(who\s+(?:owes|owe|get|dey\s+owe)|bashi|credit\s+book|debtors?|debts?)\b/i;
+
+export function quickCreditReply(text: string): AgentReply | null {
+  const trace: TraceStep[] = [];
+  const reply = (t: string): AgentReply => ({ text: t, trace, mode: "offline", proposals_created: 0 });
+  const sale = text.match(CREDIT_SALE_A) ?? text.match(CREDIT_SALE_B);
+  if (sale) {
+    const [itemsText, who] = CREDIT_SALE_A.test(text) ? [sale[1], sale[2]] : [sale[2], sale[1]];
+    const { items, unknown, unclear } = parseSaleText(itemsText);
+    if (unclear.length) return reply("Nothing written yet. Which one did you mean?\n" + unclear.map((u) => `- "${u.said}": ${u.options.join(" or ")}`).join("\n"));
+    if (!items.length || unknown.length) return null; // let the AI work out the names
+    const r = credit.recordCreditSale(who, items.map(({ product_id, qty }) => ({ product_id, qty })), "owner");
+    trace.push({ tool: "record_credit_sale", input: { customer: r.customer, items: items.length }, ok: true, summary: naira(r.amount) });
+    return reply(`Written in the credit book: ${r.customer} took ${r.items.map((x) => `${x.qty} × ${x.name}`).join(", ")} (${naira(r.amount)}). ${r.customer} now owes ${naira(r.now_owes)}.`);
+  }
+  const pay = text.match(PAYMENT);
+  if (pay && credit.findCustomer(pay[1])) {
+    let amount = parseFloat(pay[2].replace(/,/g, ""));
+    if (pay[3]) amount *= 1000;
+    try {
+      const r = credit.recordPayment(pay[1], amount, "owner");
+      trace.push({ tool: "record_payment", input: { customer: r.customer, amount: r.paid }, ok: true, summary: naira(r.still_owes) });
+      return reply(`Recorded: ${r.customer} paid ${naira(r.paid)}. ${r.still_owes > 0 ? `Still owes ${naira(r.still_owes)}.` : "All cleared."}`);
+    } catch (e: any) { return reply(String(e.message)); }
+  }
+  if (WHO_OWES.test(text) && !SOLD_WORDS.test(text)) {
+    const b = credit.whoOwesMe();
+    trace.push({ tool: "who_owes_me", input: {}, ok: true, summary: naira(b.total_owed) });
+    if (!b.debtor_count) return reply("No one owes you anything right now.");
+    return reply(`${b.debtor_count} customer${b.debtor_count > 1 ? "s owe" : " owes"} you ${naira(b.total_owed)}:\n` +
+      b.debtors.map((d) => `- ${d.name}: ${naira(d.owes)}, ${d.owing_days >= 1 ? `for ${d.owing_days} day${d.owing_days > 1 ? "s" : ""}` : "since today"}`).join("\n") +
+      (b.overdue.length ? `\nOpen 2 weeks or more: ${b.overdue.join(", ")}. The Credit tab has a WhatsApp reminder for each.` : "\nThe Credit tab has a WhatsApp reminder for each."));
+  }
+  return null;
+}
+
 export function offlineReply(text: string, image?: ImageInput): AgentReply {
   const trace: TraceStep[] = [];
   const reply = (t: string, proposals = 0): AgentReply => ({ text: t, trace, mode: "offline", proposals_created: proposals });
   const q = text.toLowerCase();
 
+  if (!image) { const c = quickCreditReply(text); if (c) return c; }
   if (image) return reply("Reading photos needs the Claude connection, which isn't set up on this server. Paste the price list as text and I'll read it.");
 
   if (SOLD_WORDS.test(text)) {

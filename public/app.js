@@ -30,6 +30,7 @@ function go(tab) {
   if (tab === "approvals") loadProposals();
   if (tab === "stock") loadStock();
   if (tab === "log") loadLog();
+  if (tab === "credit") loadCredit();
 }
 document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
@@ -60,7 +61,7 @@ function bubble(cls, html) {
 }
 const TOOL_LABEL = {
   find_products: "looked up products", sales_summary: "checked sales", stock_levels: "checked stock",
-  slow_movers: "checked slow items", record_sale: "recorded a sale", record_restock: "recorded a delivery",
+  slow_movers: "checked slow items", record_sale: "recorded a sale", record_credit_sale: "wrote it in the credit book", record_payment: "recorded a payment", who_owes_me: "checked the credit book", record_restock: "recorded a delivery",
   propose_price_updates: "drafted price changes", pending_price_changes: "checked approvals",
   price_check: "worked out a price", recent_activity: "read the log",
   plan_restock: "planned a restock", restock_alerts: "checked what to reorder", supplier_prices: "compared suppliers", daily_brief: "pulled the day's numbers",
@@ -234,6 +235,7 @@ async function morningBrief(force) {
     let html = `<b>${hello}</b><br>Yesterday: ${naira(y.revenue)} sales, ${naira(y.profit)} profit.<br>`;
     if (m.last_close) html += `Last count: ${m.last_close.units} units sold since the count before, ${naira(m.last_close.profit)} profit (from your count).<br>`;
     else html += `Tonight, try Close shop: a two-minute count gives real sales numbers and tomorrow's order.<br>`;
+    if (m.credit?.debtor_count) html += `Credit: ${m.credit.debtor_count} customer${m.credit.debtor_count > 1 ? "s owe" : " owes"} you ${naira(m.credit.total_owed)}${m.credit.overdue.length ? `, ${esc(m.credit.overdue.join(", "))} for 2 weeks or more` : ""}.<br>`;
     if (m.pending_price_changes) html += `${m.pending_price_changes} price change${m.pending_price_changes > 1 ? "s" : ""} wait for you.<br>`;
     const d = bubble("bot alert", html);
     const o = document.createElement("div");
@@ -470,3 +472,37 @@ $("#resetBtn").onclick = async () => {
 };
 
 loadOverview();
+
+// ---------- credit book (bashi) ----------
+async function loadCredit() {
+  try {
+    const c = await api("/api/credit");
+    $("#creditTotal").innerHTML = c.debtor_count
+      ? `<div class="m">Customers owe you</div><div class="credit-total">${naira(c.total_owed)}</div><div class="m">${c.debtor_count} customer${c.debtor_count > 1 ? "s" : ""}${c.overdue.length ? ` · ${c.overdue.length} open 2 weeks or more` : ""}</div>`
+      : `<div class="m">No one owes you anything right now.</div>`;
+    $("#creditList").innerHTML = c.debtors.map((d) => `<div class="card debtor" data-name="${esc(d.name)}" data-owes="${d.owes}">
+      <div class="row"><b>${esc(d.name)}</b><span class="owes">${naira(d.owes)}</span></div>
+      <div class="m ${d.owing_days >= 14 ? "late" : ""}">${d.owing_days >= 1 ? `Owing for ${d.owing_days} day${d.owing_days > 1 ? "s" : ""}` : "Since today"}${d.last_payment ? ` · last paid ${naira(d.last_payment.amount)}` : ""}</div>
+      ${d.recent.length ? `<div class="m">Took: ${esc(d.recent.join("; "))}</div>` : ""}
+      <div class="actions"><button data-pay="1">Record payment</button><a class="wa" href="${esc(d.whatsapp_url)}" target="_blank" rel="noopener">Remind on WhatsApp</a></div>
+    </div>`).join("");
+    $("#creditList").querySelectorAll("[data-pay]").forEach((b) => (b.onclick = async () => {
+      const card = b.closest(".debtor"), name = card.dataset.name, owes = Number(card.dataset.owes);
+      const v = prompt(`How much did ${name} pay? They owe ${naira(owes)}.`, String(owes));
+      if (v === null) return;
+      try { await api("/api/credit/payment", { customer: name, amount: Number(String(v).replace(/[^\d.]/g, "")) }); loadCredit(); }
+      catch (e) { alert(e.message); }
+    }));
+  } catch (e) { $("#creditList").innerHTML = `<div class="m">${esc(e.message)}</div>`; }
+}
+$("#creditForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector("button"); btn.disabled = true;
+  try {
+    const r = await api("/api/credit/sale", { customer: $("#crName").value, items: $("#crItems").value, phone: $("#crPhone").value || null });
+    $("#crName").value = $("#crItems").value = $("#crPhone").value = "";
+    alert(`Written: ${r.customer} took ${r.items.map((x) => `${x.qty} × ${x.name}`).join(", ")} (${naira(r.amount)}). Now owes ${naira(r.now_owes)}.`);
+    loadCredit(); loadOverview();
+  } catch (e) { alert(e.message); }
+  btn.disabled = false;
+};

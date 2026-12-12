@@ -152,3 +152,11 @@ button.approve.anyway { background: transparent; color: #e57368; border: 1px sol
 a.wa { display: inline-block; margin-top: 8px; background: #25d366; color: #062; font-weight: 700; border-radius: 10px; padding: 7px 12px; text-decoration: none; }
 .brief-order .card { background: transparent; }
 .brief-order, .close-result, .supplier { white-space: normal; }
+
+/* credit book */
+.credit-form input { width: 100%; margin: 6px 0; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 12px; box-sizing: border-box; }
+.debtor .owes { font-size: 18px; font-weight: 700; }
+.debtor .late { color: var(--red); }
+.debtor .actions { margin-top: 8px; align-items: center; }
+.debtor a.wa { margin-top: 0; flex: 1; text-align: center; }
+.credit-total { font-size: 22px; font-weight: 700; }

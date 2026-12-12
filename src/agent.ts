@@ -52,14 +52,18 @@ export async function chat(sessionId: string, text: string, image?: ImageInput):
   if (p === "gemini") {
     // Gemini's free tier has a small daily cap. When it runs out, keep the shop working with the
     // rules-based reader instead of showing an error (photos need the model, so those wait).
-    const before = shop.listProposals("pending").length;
+    const beforeIds = new Set(shop.listProposals("pending").map((x) => x.id));
     try {
       return await chatGemini(sessionId, systemPrompt(), text, image);
     } catch (e: any) {
       const msg = String(e?.message ?? e);
       if (!/\b429\b|quota|RESOURCE_EXHAUSTED/i.test(msg)) throw e;
-      if (shop.listProposals("pending").length !== before)
-        return { text: "I got part way through that before the AI's daily limit ran out. Check the Approvals screen for what I read.", trace: [], mode: "offline", proposals_created: 0 };
+      const fresh = shop.listProposals("pending").filter((x) => !beforeIds.has(x.id));
+      if (fresh.length)
+        return {
+          text: `I read ${fresh.length} item${fresh.length > 1 ? "s" : ""} and put ${fresh.length > 1 ? "them" : "it"} on the Approvals screen, but the AI's free daily limit ran out before I could write my reply. Check Approvals to see the new costs and suggested prices.`,
+          trace: [], mode: "offline", proposals_created: fresh.length,
+        };
       const r = offlineReply(text, image);
       const note = image
         ? "The AI's free daily limit has run out, so I can't read photos until it resets. Paste the price list as text and I'll read it now."

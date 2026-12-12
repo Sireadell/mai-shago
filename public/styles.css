@@ -151,3 +151,4 @@ button.approve.anyway { background: transparent; color: #e57368; border: 1px sol
 .supplier .m { font-size: 12.5px; }
 a.wa { display: inline-block; margin-top: 8px; background: #25d366; color: #062; font-weight: 700; border-radius: 10px; padding: 7px 12px; text-decoration: none; }
 .brief-order .card { background: transparent; }
+.brief-order, .close-result, .supplier { white-space: normal; }

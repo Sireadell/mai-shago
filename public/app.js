@@ -224,7 +224,9 @@ async function morningBrief(force) {
     const m = await api("/api/morning");
     localStorage.ms_morning = today;
     const y = m.yesterday;
-    let html = `<b>Good morning</b><br>Yesterday: ${naira(y.revenue)} sales, ${naira(y.profit)} profit.<br>`;
+    const hr = new Date().getHours();
+    const hello = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+    let html = `<b>${hello}</b><br>Yesterday: ${naira(y.revenue)} sales, ${naira(y.profit)} profit.<br>`;
     if (m.last_close) html += `Last count: ${m.last_close.units} units sold since the count before, ${naira(m.last_close.profit)} profit (from your count).<br>`;
     else html += `Tonight, try Close shop: a two-minute count gives real sales numbers and tomorrow's order.<br>`;
     if (m.pending_price_changes) html += `${m.pending_price_changes} price change${m.pending_price_changes > 1 ? "s" : ""} wait for you.<br>`;

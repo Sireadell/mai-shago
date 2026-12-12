@@ -116,6 +116,7 @@ const msg = $("#msg");
 msg.addEventListener("input", () => { msg.style.height = "auto"; msg.style.height = Math.min(160, msg.scrollHeight) + "px"; });
 msg.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); $("#composer").requestSubmit(); } });
 document.querySelectorAll("#chips button").forEach((b) => (b.onclick = () => {
+  if (b.dataset.replay) { playReplay(b.dataset.replay); return; }
   if (b.dataset.sample) { msg.value = SAMPLE; msg.dispatchEvent(new Event("input")); msg.focus(); }
   else if (b.dataset.img) {
     fetch(b.dataset.img).then((r) => r.blob()).then(shrink).then((url) => {
@@ -152,6 +153,46 @@ async function send(text) {
     $("#send").disabled = false;
     loadOverview();
   }
+}
+
+// ---------- replay of a recorded AI run ----------
+// A real Gemini run on the sample WhatsApp screenshot, saved with every tool call and result, so anyone can
+// watch the agent work even when the AI's free daily limit has run out. It is clearly marked as a recording.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let replaying = false;
+async function playReplay(name) {
+  if (replaying) return;
+  replaying = true;
+  try {
+    const rec = await (await fetch(`replays/${name}.json`)).json();
+    const when = new Date(rec.recorded_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    bubble("bot note", `<b>Replay of a recorded run</b> · ${esc(rec.model)}, ${esc(when)}. Nothing here calls the AI or changes your shop.`);
+    await wait(700);
+    bubble("me", `<img src="${esc(rec.image)}" alt="price list photo">${esc(rec.message)}`);
+    const live = bubble("bot typing", "Reading the price list…");
+    const steps = document.createElement("div");
+    steps.className = "trace";
+    live.appendChild(steps);
+    for (const s of rec.trace) {
+      await wait(Math.min(2500, Math.max(900, (s.ms ?? 1500) / 4)));
+      const sp = document.createElement("span");
+      sp.textContent = (TOOL_LABEL[s.tool] ?? s.tool) + (s.tool === "propose_price_updates" ? ` (${s.input.items?.length ?? 0} lines read)` : "");
+      sp.title = JSON.stringify(s.input);
+      steps.appendChild(sp);
+    }
+    await wait(1200);
+    live.remove();
+    const held = rec.proposals.filter((p) => p.check_verdict === "block");
+    const d = bubble("bot", esc(rec.text) + `<div class="trace">${rec.trace.map((s) => `<span title="${esc(JSON.stringify(s.input))}">${esc(TOOL_LABEL[s.tool] ?? s.tool)}</span>`).join("")}</div>`);
+    const list = document.createElement("div");
+    list.className = "replay-list";
+    list.innerHTML = `<b>What it read, and what the price checker said</b>` + rec.proposals.map((p) =>
+      `<div class="mini">${esc(p.product_name ?? p.supplier_item)}: ${naira(p.new_unit_cost)} a unit${p.product_id ? `, suggest ${naira(p.suggested_sell)}` : " (not in your products)"} · ${p.check_verdict === "block" ? "<b class='bad'>held</b>" : p.check_verdict === "warn" ? "note" : "✓"}</div>`).join("")
+      + `<div class="m">${rec.proposals.length} lines, ${held.length} held by the checker. In a live run these wait on the Approve screen for you.</div>`;
+    d.appendChild(list);
+  } catch (e) {
+    bubble("bot", "The recording couldn't be loaded: " + esc(e.message));
+  } finally { replaying = false; }
 }
 
 // ---------- approvals ----------

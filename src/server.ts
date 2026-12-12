@@ -1,5 +1,6 @@
 import express from "express";
 import path from "node:path";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { getDb, resetDb, verifyLog } from "./db.js";
 import { parsePriceText } from "./fallback.js";
@@ -98,7 +99,24 @@ app.post("/api/chat", wrap(async (req) => {
     img = { media_type: m[1] as ImageInput["media_type"], data: m[2] };
   }
   if (!message && !img) throw new Error("Empty message");
-  return chat(String(session_id ?? "default"), String(message ?? ""), img);
+  const r = await chat(String(session_id ?? "default"), String(message ?? ""), img);
+  return { ...r, trace: r.trace.map(({ output: _o, ...t }) => t) };
+}));
+
+// Records one real AI run on a sample photo, with every tool call and result, for the replay judges can
+// watch without using the AI. Off unless RECORD_TOKEN is set on the server, and only with that token.
+app.get("/api/record-run", wrap(async (req) => {
+  const token = process.env.RECORD_TOKEN;
+  if (!token || req.query.token !== token) throw new Error("Not available");
+  const which = req.query.case === "paper" ? "paper" : "whatsapp";
+  const file = which === "paper" ? "paper-price-list.jpg" : "whatsapp-price-list.png";
+  const data = fs.readFileSync(path.join(here, "..", "public", "samples", file)).toString("base64");
+  const message = "New price list from my supplier";
+  const started = Date.now();
+  const r = await chat(`record-${which}-${started}`, message, { media_type: which === "paper" ? "image/jpeg" : "image/png", data });
+  const made = r.trace.filter((t) => t.tool === "propose_price_updates" && t.ok).flatMap((t) => ((t.output as any)?.proposals ?? []).map((p: any) => shop.getProposal(p.id)));
+  return { case: which, image: `samples/${file}`, message, model: providerLabel(), mode: r.mode, recorded_at: new Date(started).toISOString(),
+    total_ms: Date.now() - started, text: r.text, trace: r.trace, proposals: made };
 }));
 
 app.post("/api/reset", wrap(() => {

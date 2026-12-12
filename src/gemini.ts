@@ -52,6 +52,7 @@ export async function chatGemini(sessionId: string, system: string, text: string
   let proposals = 0;
   let finalText = "";
 
+  let t0 = Date.now();
   for (let step = 0; step < MAX_STEPS; step++) {
     const r = await generate({ systemInstruction: { parts: [{ text: system }] }, contents, tools });
     if (r.blocked || !r.content) { finalText = "Sorry, I can't help with that one."; break; }
@@ -68,15 +69,16 @@ export async function chatGemini(sessionId: string, system: string, text: string
       try {
         const out = runTool(call.name, input, "agent");
         if (call.name === "propose_price_updates") proposals += (out as any)?.proposals?.length ?? 0;
-        trace.push({ tool: call.name, input, ok: true, summary: summarize(out) });
+        trace.push({ tool: call.name, input, ok: true, summary: summarize(out), output: out, ms: Date.now() - t0 });
         responses.push({ functionResponse: { ...(call.id ? { id: call.id } : {}), name: call.name, response: { result: out } } });
       } catch (e: any) {
         const msg = String(e?.message ?? e);
-        trace.push({ tool: call.name, input, ok: false, summary: msg });
+        trace.push({ tool: call.name, input, ok: false, summary: msg, ms: Date.now() - t0 });
         responses.push({ functionResponse: { ...(call.id ? { id: call.id } : {}), name: call.name, response: { error: msg } } });
       }
     }
     contents.push({ role: "user", parts: responses });
+    t0 = Date.now();
   }
 
   // Trim long chats at a fresh owner message, and swap photos already read for a note.

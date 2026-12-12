@@ -13,7 +13,7 @@ export const llmEnabled = () => provider() !== "offline";
 let client: Anthropic | null = null;
 const getClient = () => (client ??= new Anthropic());
 
-export type TraceStep = { tool: string; input: unknown; ok: boolean; summary: string };
+export type TraceStep = { tool: string; input: unknown; ok: boolean; summary: string; output?: unknown; ms?: number };
 export type AgentReply = { text: string; trace: TraceStep[]; mode: "gemini" | "claude" | "offline"; proposals_created: number };
 export type ImageInput = { media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; data: string };
 

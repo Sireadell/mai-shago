@@ -37,7 +37,8 @@ export function setLeadTimeDays(days: number) {
   return d;
 }
 
-export function logEvent(kind: string, detail: string, actor: "owner" | "agent" | "system") {
+export type Actor = "owner" | "agent" | "mcp";
+export function logEvent(kind: string, detail: string, actor: Actor | "system") {
   appendEvent(getDb(), kind, detail, actor);
 }
 
@@ -214,7 +215,11 @@ export function salesSummary(period: Period, productQuery?: string) {
   };
 }
 
-export function recordSale(items: Array<{ product_id: number; qty: number }>, actor: "owner" | "agent") {
+// Caps so a typo (or a hostile caller) can't record a ₦180bn sale.
+export const MAX_SALE_QTY = 500;
+export const MAX_RESTOCK_QTY = 5000;
+
+export function recordSale(items: Array<{ product_id: number; qty: number }>, actor: Actor) {
   const d = getDb();
   const out: Array<{ name: string; qty: number; total: number; stock_left: number }> = [];
   d.transaction(() => {
@@ -222,6 +227,7 @@ export function recordSale(items: Array<{ product_id: number; qty: number }>, ac
       const p = getProduct(it.product_id);
       if (!p) throw new Error(`Unknown product id ${it.product_id}`);
       if (!Number.isInteger(it.qty) || it.qty <= 0) throw new Error(`Bad quantity for ${p.name}`);
+      if (it.qty > MAX_SALE_QTY) throw new Error(`${it.qty} ${p.unit} of ${p.name} in one sale looks like a typo (most is ${MAX_SALE_QTY}).`);
       d.prepare("INSERT INTO sales(product_id,qty,unit_price,unit_cost,sold_at) VALUES (?,?,?,?,?)")
         .run(p.id, it.qty, p.sell_price, p.cost_price, new Date().toISOString());
       d.prepare("UPDATE products SET stock_qty = MAX(0, stock_qty - ?), updated_at=datetime('now') WHERE id=?").run(it.qty, p.id);
@@ -232,10 +238,12 @@ export function recordSale(items: Array<{ product_id: number; qty: number }>, ac
   return { recorded: out, total: out.reduce((a, o) => a + o.total, 0) };
 }
 
-export function recordRestock(productId: number, units: number, unitCost: number | undefined, actor: "owner" | "agent") {
+export function recordRestock(productId: number, units: number, unitCost: number | undefined, actor: Actor) {
   const p = getProduct(productId);
   if (!p) throw new Error(`Unknown product id ${productId}`);
   if (!Number.isInteger(units) || units <= 0) throw new Error("Units must be a positive whole number");
+  if (units > MAX_RESTOCK_QTY) throw new Error(`${units} ${p.unit} of ${p.name} in one delivery looks like a typo (most is ${MAX_RESTOCK_QTY}).`);
+  if (unitCost !== undefined && (!Number.isFinite(unitCost) || unitCost <= 0)) throw new Error("Unit cost must be a real price");
   const cost = unitCost ?? p.cost_price;
   const d = getDb();
   d.transaction(() => {
@@ -282,7 +290,7 @@ function resolveUnitCost(item: ExtractedItem, p: Product | undefined): { cost: n
   return { cost: asUnit, units: 1, note: "Read as a per-unit price" };
 }
 
-export function createPriceBatch(items: ExtractedItem[], opts: { source: "text" | "image"; raw_text?: string; supplier?: string; extracted_by: string; actor: "owner" | "agent" }) {
+export function createPriceBatch(items: ExtractedItem[], opts: { source: "text" | "image"; raw_text?: string; supplier?: string; extracted_by: string; actor: Actor }) {
   const d = getDb();
   const all = listProducts();
   const proposals: number[] = [];
@@ -388,12 +396,15 @@ export function getProposal(id: number): Proposal | undefined {
 
 export function listProposals(status: "pending" | "decided" | "all" = "pending"): Proposal[] {
   // Seeded supplier history is for price comparison only; keep it out of the approvals screen.
-  const where = status === "pending" ? "WHERE pp.status IN ('pending','unmatched')" : status === "decided" ? "WHERE pp.status IN ('approved','rejected','dismissed') AND b.extracted_by <> 'seed'" : "";
+  const where = status === "pending" ? "WHERE pp.status IN ('pending','unmatched')" : status === "decided" ? "WHERE pp.status IN ('approved','rejected','dismissed') AND b.extracted_by NOT IN ('seed','price_keeper')" : "";
   return (getDb().prepare(`SELECT pp.*, p.name AS product_name FROM price_proposals pp LEFT JOIN products p ON p.id = pp.product_id
     JOIN price_batches b ON b.id = pp.batch_id ${where} ORDER BY pp.id DESC LIMIT 200`).all() as any[]).map(rowToProposal);
 }
 
 // Only the owner (via the app's Approve button / API) can call this. The agent has no tool for it.
+// Holds where the cost itself looks wrong. An override must not write that cost into the books.
+export const COST_SUSPECT = ["bad_number", "pack_math", "cost_way_off", "conflicting_duplicate"];
+
 export function decideProposal(id: number, decision: "approve" | "reject", finalSell?: number, override = false) {
   const d = getDb();
   const pp = getProposal(id);
@@ -404,7 +415,16 @@ export function decideProposal(id: number, decision: "approve" | "reject", final
     logEvent("price_rejected", `${pp.product_name ?? pp.supplier_item}: kept as is`, "owner");
     return getProposal(id)!;
   }
-  const sell = finalSell !== undefined && finalSell !== null && !Number.isNaN(finalSell) ? finalSell : pp.suggested_sell;
+  // No price sent means "use the suggestion". A blank, 0 or junk price is refused, never silently swapped.
+  const sell = finalSell === undefined || finalSell === null ? pp.suggested_sell : finalSell;
+  if (!Number.isFinite(sell) || sell <= 0) throw new Error("Type a real price above ₦0, or tap Keep.");
+  const product = getProduct(pp.product_id)!;
+  // A newer price for this item was approved after this list was read: approving this one would roll it back.
+  if (pp.old_unit_cost !== null && (product.cost_price !== pp.old_unit_cost || (pp.old_sell !== null && product.sell_price !== pp.old_sell)))
+    throw new Error(`${product.name} changed since this list was read (now cost ${naira(product.cost_price)}, price ${naira(product.sell_price)}). Keep this line and read the list again.`);
+  // Hard ceiling, override or not: a typo like 99999999 never reaches the shelf.
+  if (sell > Math.max(pp.suggested_sell, pp.new_unit_cost) * 10)
+    throw new Error(`${naira(sell)} is more than ten times the suggested ${naira(pp.suggested_sell)}. That looks like a typo, so even an override can't approve it.`);
   // The price checker's holds and the price the owner typed are checked here, in code, on every approval.
   if (!override) {
     if (pp.check_verdict === "block")
@@ -413,9 +433,13 @@ export function decideProposal(id: number, decision: "approve" | "reject", final
     if (bad?.code === "price_below_cost" || bad?.code === "bad_number") throw new Error(bad.text);
     if (bad) throw Object.assign(new Error(bad.text), { needs_override: true });
   } else {
-    // An override can skip the checker's warnings, but never sell below cost.
-    if (!(sell > 0)) throw new Error("That price is not a real number.");
-    if (sell <= pp.new_unit_cost) throw new Error(`${naira(sell)} is not above the cost of ${naira(pp.new_unit_cost)}, so every sale loses money. Even an override can't approve a price below cost.`);
+    // An override can skip the checker's warnings, but never save a cost the checker thinks is misread,
+    // and never sell below what the item really costs (the new cost or the cost already on the books).
+    const costSuspect = pp.check_reasons.filter((r) => r.level === "block" && COST_SUSPECT.includes(r.code));
+    if (costSuspect.length)
+      throw new Error(`Even an override can't save a cost the price checker thinks is misread: ${costSuspect.map((r) => r.text).join(" ")} Keep the old price and read the list again.`);
+    const floor = Math.max(pp.new_unit_cost, product.cost_price);
+    if (sell <= floor) throw new Error(`${naira(sell)} is not above the cost of ${naira(floor)}, so every sale loses money. Even an override can't approve a price below cost.`);
   }
   d.transaction(() => {
     d.prepare("UPDATE products SET cost_price=?, sell_price=?, updated_at=datetime('now') WHERE id=?").run(pp.new_unit_cost, sell, pp.product_id);

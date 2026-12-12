@@ -11,7 +11,7 @@ export function makeMcpServer() {
   }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     try {
-      const out = runTool(req.params.name, req.params.arguments ?? {}, "agent");
+      const out = runTool(req.params.name, req.params.arguments ?? {}, "mcp");
       return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
     } catch (e: any) {
       return { content: [{ type: "text", text: String(e?.message ?? e) }], isError: true };

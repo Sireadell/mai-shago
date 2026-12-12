@@ -6,7 +6,7 @@ import * as insights from "./insights.js";
 import { provider } from "./llm.js";
 
 type JsonSchema = Record<string, unknown>;
-export type ToolDef = { name: string; description: string; input_schema: JsonSchema; run: (input: any, actor: "agent" | "owner") => unknown };
+export type ToolDef = { name: string; description: string; input_schema: JsonSchema; run: (input: any, actor: shop.Actor) => unknown };
 
 const periodEnum = { type: "string", enum: shop.PERIODS, description: "Time window, in Lagos time. 'this_week' starts Monday." };
 
@@ -48,13 +48,13 @@ export const TOOLS: ToolDef[] = [
       properties: { items: { type: "array", items: { type: "object", properties: { product_id: { type: "integer" }, qty: { type: "integer", minimum: 1 } }, required: ["product_id", "qty"], additionalProperties: false } } },
       required: ["items"], additionalProperties: false,
     },
-    run: ({ items }, actor) => shop.recordSale(items, actor === "owner" ? "owner" : "agent"),
+    run: ({ items }, actor) => shop.recordSale(items, actor),
   },
   {
     name: "record_restock",
     description: "Add delivered stock in units (convert packs to units using units_per_pack). Does not change cost or selling price; send new costs through propose_price_updates.",
     input_schema: { type: "object", properties: { product_id: { type: "integer" }, units: { type: "integer", minimum: 1 } }, required: ["product_id", "units"], additionalProperties: false },
-    run: ({ product_id, units }, actor) => shop.recordRestock(product_id, units, undefined, actor === "owner" ? "owner" : "agent"),
+    run: ({ product_id, units }, actor) => shop.recordRestock(product_id, units, undefined, actor),
   },
   {
     name: "propose_price_updates",
@@ -89,7 +89,7 @@ export const TOOLS: ToolDef[] = [
       required: ["supplier", "source", "items"], additionalProperties: false,
     },
     run: ({ items, supplier, source }, actor) => {
-      const r = shop.createPriceBatch(items, { source: source ?? "text", supplier: supplier ?? undefined, extracted_by: provider(), actor: actor === "owner" ? "owner" : "agent" });
+      const r = shop.createPriceBatch(items, { source: source ?? "text", supplier: supplier ?? undefined, extracted_by: provider(), actor: actor });
       return {
         note: "Proposals created. They are NOT applied. The owner must approve each one on the Approvals screen.",
         proposals: r.proposals.map((p) => ({
@@ -166,7 +166,7 @@ export const TOOLS: ToolDef[] = [
 import { suggestSellPrice, marginOf } from "./pricing.js";
 const pricingFns = { suggestSellPrice, marginOf };
 
-export function runTool(name: string, input: unknown, actor: "agent" | "owner" = "agent") {
+export function runTool(name: string, input: unknown, actor: shop.Actor = "agent") {
   const t = TOOLS.find((x) => x.name === name);
   if (!t) throw new Error(`Unknown tool ${name}`);
   return t.run(input ?? {}, actor);

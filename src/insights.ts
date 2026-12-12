@@ -23,6 +23,8 @@ export function proposalImpact(p: shop.Proposal) {
  *    stock, so slow items don't soak up cash.
  */
 export function planRestock(budget: number, coverDays = 14) {
+  budget = Number.isFinite(budget) ? Math.min(50_000_000, Math.max(0, budget)) : 150000;
+  coverDays = Number.isFinite(coverDays) ? Math.min(60, Math.max(1, coverDays)) : 14;
   const items = shop.stockView().filter((s) => s.sold_per_day > 0);
   type Line = { id: number; name: string; pack_label: string; packs: number; units: number; cost: number; days_of_cover_before: number | null; days_of_cover_after: number; expected_profit: number; why: string };
   const plan = new Map<number, Line>();

@@ -19,8 +19,6 @@ export function closeShopSheet() {
       id: s.id, name: s.name, unit: s.unit, pack_label: s.pack_label, units_per_pack: s.units_per_pack,
       on_shelf_by_books: s.stock_qty,
       usual_per_day: s.sold_per_day,
-      // A starting guess for the count so the owner only adjusts: what a usual day would leave.
-      expected_after_usual_day: Math.max(0, Math.round(s.stock_qty - s.sold_per_day)),
       sell_price: s.sell_price,
     }));
   return { shop: shop.shopName(), last_close: lastClose(), items };
@@ -28,7 +26,7 @@ export function closeShopSheet() {
 
 type Count = { product_id: number; counted: number };
 
-export function closeShop(counts: Count[], actor: "owner" | "agent" = "owner") {
+export function closeShop(counts: Count[], actor: shop.Actor = "owner") {
   if (!Array.isArray(counts) || counts.length === 0) throw new Error("Send at least one count");
   if (counts.length > 60) throw new Error("Too many items in one count");
   const d = getDb();

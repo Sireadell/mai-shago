@@ -69,7 +69,7 @@ an MCP server, so Claude Desktop or any other agent can work with the shop.
 **Human+Tech Week fit:**
 1. Defined need: provision-store owners reprice from memory while supplier costs change every few weeks, so
    items quietly sell at a loss and best sellers run out.
-2. Working agent: live at mai-shago.vercel.app with no sign-up, on 52 real items and supplier quotes from a
+2. Working agent: live at mai-shago.vercel.app with no sign-up, on 53 real items and supplier quotes from a
    Bauchi store. Gemini picks from 14 tools; other agents use the same tools over MCP.
 3. Human agency: the agent reads and suggests; only the owner's PIN-protected button changes a price, there is
    no approve tool for the agent (a test fails the build if one is added), and nothing can be approved at or

@@ -170,17 +170,22 @@ async function openCloseShop() {
   closeDlg.showModal();
   try {
     const sheet = await api("/api/close-shop");
-    body.innerHTML = `<p class="m">Count what's left on the shelf for your ${sheet.items.length} fastest sellers. Each box starts at what a usual day would leave, so you only fix the ones that are off.</p>
+    body.innerHTML = `<p class="m">Count what's left on the shelf for your ${sheet.items.length} fastest sellers. Each box starts at what the books say. Tap − for what sold today; anything you leave as it is records no sale.</p>
       <div class="count-list">${sheet.items.map((i) => `<div class="count-row" data-id="${i.id}">
-        <div class="cn"><b>${esc(i.name)}</b><span class="m">books say ${i.on_shelf_by_books} · usually ${i.usual_per_day}/day</span></div>
-        <div class="stepper"><button type="button" data-d="-1" aria-label="One less">−</button><input type="number" inputmode="numeric" min="0" value="${i.expected_after_usual_day}" aria-label="Count of ${esc(i.name)}"><button type="button" data-d="1" aria-label="One more">+</button></div>
+        <div class="cn"><b>${esc(i.name)}</b><span class="m">books say ${i.on_shelf_by_books} · usually ${i.usual_per_day}/day · <span class="sold-n">no sale</span></span></div>
+        <div class="stepper"><button type="button" data-d="-1" aria-label="One less">−</button><input type="number" inputmode="numeric" min="0" value="${i.on_shelf_by_books}" aria-label="Count of ${esc(i.name)}"><button type="button" data-d="1" aria-label="One more">+</button></div>
       </div>`).join("")}</div>
       <button class="cta wide" id="closeSave">Save count and build tomorrow's order</button>
       ${sheet.last_close ? `<div class="m">Last count: ${new Date(sheet.last_close.at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.</div>` : ""}`;
     body.querySelectorAll(".stepper button").forEach((b) => (b.onclick = () => {
       const inp = b.parentElement.querySelector("input");
       inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + Number(b.dataset.d));
+      inp.oninput();
     }));
+    body.querySelectorAll(".count-row").forEach((r) => {
+      const inp = r.querySelector("input"), books = sheet.items.find((i) => i.id === Number(r.dataset.id)).on_shelf_by_books, out = r.querySelector(".sold-n");
+      inp.oninput = () => { const d = books - (parseInt(inp.value, 10) || 0); out.textContent = d > 0 ? `${d} sold` : d < 0 ? `${-d} more than books` : "no sale"; };
+    });
     $("#closeSave").onclick = async () => {
       const counts = [...body.querySelectorAll(".count-row")].map((r) => ({ product_id: Number(r.dataset.id), counted: parseInt(r.querySelector("input").value, 10) }));
       if (counts.some((c) => !Number.isInteger(c.counted) || c.counted < 0)) { alert("Every count needs to be a whole number, 0 or more."); return; }
@@ -299,6 +304,8 @@ async function loadProposals() {
   for (const p of list) {
     const risky = p.flags.some((f) => ["loss_at_current_price", "check_pack_size", "big_jump"].includes(f));
     const held = p.check_verdict === "block";
+    // A hold on the cost itself (misread zero, pack maths): no override, because the wrong cost would go into the books.
+    const costHeld = held && p.check_reasons.some((r) => r.level === "block" && ["bad_number", "pack_math", "cost_way_off", "conflicting_duplicate"].includes(r.code));
     const c = document.createElement("div");
     c.className = "card" + (held ? " held" : risky ? " risk" : "");
     const checker = checkerHtml(p.check_verdict, p.check_reasons);
@@ -318,7 +325,8 @@ async function loadProposals() {
         ${checker}
         <div class="price-edit"><span>New price</span><input type="number" inputmode="numeric" value="${p.suggested_sell}" /><span class="m"></span></div>
         ${p.impact && p.impact.units_per_week ? `<div class="row impact"><span>Profit a week (${p.impact.units_per_week} sold)</span><b class="iv"></b></div>` : ""}
-        <div class="actions"><button data-act="reject">Keep ${naira(p.old_sell)}</button><button data-act="approve" class="approve${held ? " anyway" : ""}">${held ? "Approve anyway" : "Approve"}</button></div>`;
+        <div class="actions"><button data-act="reject">Keep ${naira(p.old_sell)}</button>${costHeld ? "" : `<button data-act="approve" class="approve${held ? " anyway" : ""}">${held ? "Approve anyway" : "Approve"}</button>`}</div>
+        ${costHeld ? `<div class="m">The cost on this line looks misread, so it can't be approved. Keep the old price and send the list again.</div>` : ""}`;
       const inp = c.querySelector("input"), m = c.querySelector(".price-edit .m");
       const iv = c.querySelector(".iv");
       const upd = () => {
@@ -432,7 +440,7 @@ function openRecord(item) {
 // ---------- log ----------
 async function loadLog() {
   const ev = await api("/api/activity");
-  const who = { owner: "You", agent: "Mai Shago", system: "System" };
+  const who = { owner: "You", agent: "Mai Shago", mcp: "Another agent (MCP)", system: "System" };
   $("#log").innerHTML = ev.map((e) => `<div class="mini"><b>${who[e.actor] ?? e.actor}</b> · ${esc(e.detail)}<br><span>${new Date(e.created_at.replace(" ", "T") + "Z").toLocaleString()} · record #${e.id}${e.hash ? ` · <code title="${esc(e.hash)}">${esc(e.hash.slice(0, 8))}</code>` : ""}</span></div>`).join("");
   checkChain();
 }

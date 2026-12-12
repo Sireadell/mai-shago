@@ -1,7 +1,7 @@
 // Fast checks with no network: npm test
 process.env.DB_PATH = ":memory:";
 import assert from "node:assert/strict";
-const { getDb, verifyLog } = await import("../src/db.js");
+const { getDb, verifyLog, freshenDemo, resetDb } = await import("../src/db.js");
 const shop = await import("../src/shop.js");
 const insights = await import("../src/insights.js");
 const { TOOLS, runTool } = await import("../src/tools.js");
@@ -152,6 +152,57 @@ t("typed sales are recorded without the AI, and unclear names are asked about", 
   assert.match(offlineReply("sold 3 indomie").text, /Which one/);
   assert.equal(quickSaleReply("sold 3 bananas"), null);
   assert.ok(milo);
+});
+
+t("approval guards: no override below the real cost, no typo prices, no blank price, no rolling back a newer price", () => {
+  const semo = shop.findProducts("semovita", 1)[0];
+  const cost = shop.getProduct(semo.id)!.cost_price;
+  // a cheaper cost that the checker only warns about: an override still can't go below what stock already cost
+  const line = (unit: number): any => ({ supplier_item: semo.name, unit_price: unit, matched_product_id: semo.id, match_confidence: "high" });
+  const batch = (unit: number) => shop.createPriceBatch([line(unit)], { source: "text", extracted_by: "test", actor: "agent" }).proposals[0];
+  const p = batch(Math.round(cost * 0.8));
+  assert.notEqual(p.check_verdict, "block", JSON.stringify(p.check_reasons));
+  assert.throws(() => shop.decideProposal(p.id, "approve", Math.round(cost * 0.9), true), /not above the cost/);
+  assert.throws(() => shop.decideProposal(p.id, "approve", 99_999_999, true), /ten times/);
+  assert.throws(() => shop.decideProposal(p.id, "approve", Infinity, true), /real price/);
+  assert.throws(() => shop.decideProposal(p.id, "approve", 0), /real price/);
+  assert.throws(() => shop.decideProposal(p.id, "approve", NaN), /real price/);
+  // two lists for the same item: approving the newer one makes the older one stale
+  const a = batch(Math.round(cost * 1.05)), b = batch(Math.round(cost * 1.1));
+  shop.decideProposal(b.id, "approve");
+  assert.throws(() => shop.decideProposal(a.id, "approve"), /changed since this list was read/);
+  shop.decideProposal(a.id, "reject");
+  shop.decideProposal(p.id, "reject");
+  // seeded supplier history never shows up as "decided" on the Approvals screen
+  assert.ok(shop.listProposals("decided").every((x: any) => x.extracted_by !== "price_keeper" && x.extracted_by !== "seed"));
+});
+
+t("sale and restock sizes are capped, and MCP writes are logged as another agent", () => {
+  const milo = shop.findProducts("milo sachet", 1)[0];
+  assert.throws(() => shop.recordSale([{ product_id: milo.id, qty: 1_000_000 }], "agent"), /looks like a typo/);
+  assert.throws(() => shop.recordRestock(milo.id, 1_000_000, undefined, "agent"), /looks like a typo/);
+  runTool("record_sale", { items: [{ product_id: milo.id, qty: 1 }] }, "mcp");
+  const last = getDb().prepare("SELECT actor FROM events ORDER BY id DESC LIMIT 1").get() as { actor: string };
+  assert.equal(last.actor, "mcp");
+  const plan = insights.planRestock(150000, 1e9);
+  assert.ok(plan);
+});
+
+t("demo sales move forward to today, and a reset is written on the new log", () => {
+  const d = getDb();
+  const before = (d.prepare("SELECT MAX(sold_at) AS m FROM sales").get() as { m: string }).m;
+  const later = new Date(Date.now() + 3 * 86_400_000);
+  assert.equal(freshenDemo(d, later), 3);
+  const after = (d.prepare("SELECT MAX(sold_at) AS m FROM sales").get() as { m: string }).m;
+  assert.ok(after > before);
+  assert.ok(after <= later.toISOString());
+  assert.equal(freshenDemo(d, later), 0); // only once per day
+  const n = (d.prepare("SELECT COUNT(*) AS n FROM events").get() as { n: number }).n;
+  resetDb();
+  const ev = getDb().prepare("SELECT kind, detail FROM events ORDER BY id DESC LIMIT 1").get() as { kind: string; detail: string };
+  assert.equal(ev.kind, "reset");
+  assert.match(ev.detail, new RegExp(`had ${n} records`));
+  assert.ok(verifyLog().ok);
 });
 
 console.log(`\n${n} checks passed`);

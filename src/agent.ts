@@ -59,17 +59,20 @@ export async function chat(sessionId: string, text: string, image?: ImageInput):
       return await chatGemini(sessionId, systemPrompt(), text, image);
     } catch (e: any) {
       const msg = String(e?.message ?? e);
-      if (!/\b429\b|quota|RESOURCE_EXHAUSTED/i.test(msg)) throw e;
+      // Any AI failure (daily limit, a 5xx, a timeout) falls back to the rules reader instead of an error.
+      const quota = /\b429\b|quota|RESOURCE_EXHAUSTED/i.test(msg);
+      if (!quota) console.error("Gemini failed, using the rules reader:", msg.slice(0, 200));
+      const why = quota ? "the AI's free daily limit ran out" : "the AI service didn't answer";
       const fresh = shop.listProposals("pending").filter((x) => !beforeIds.has(x.id));
       if (fresh.length)
         return {
-          text: `I read ${fresh.length} item${fresh.length > 1 ? "s" : ""} and put ${fresh.length > 1 ? "them" : "it"} on the Approvals screen, but the AI's free daily limit ran out before I could write my reply. Check Approvals to see the new costs and suggested prices.`,
+          text: `I read ${fresh.length} item${fresh.length > 1 ? "s" : ""} and put ${fresh.length > 1 ? "them" : "it"} on the Approvals screen, but ${why} before I could write my reply. Check Approvals to see the new costs and suggested prices.`,
           trace: [], mode: "offline", proposals_created: fresh.length,
         };
       const r = offlineReply(text, image);
       const note = image
-        ? "The AI's free daily limit has run out, so I can't read photos until it resets. Paste the price list as text and I'll read it now."
-        : "(The AI's free daily limit has run out, so I used the simple rules reader for this one.)\n\n";
+        ? `${quota ? "The AI's free daily limit has run out, so I can't read photos until it resets." : "The AI service didn't answer, so I can't read this photo right now."} Paste the price list as text and I'll read it now.`
+        : `(${quota ? "The AI's free daily limit has run out" : "The AI service didn't answer"}, so I used the simple rules reader for this one.)\n\n`;
       return image ? { ...r, text: note } : { ...r, text: note + r.text };
     }
   }

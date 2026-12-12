@@ -27,7 +27,31 @@ export function getDb(): Database.Database {
   migrate(db);
   const count = db.prepare("SELECT COUNT(*) AS n FROM products").get() as { n: number };
   if (count.n === 0) seed(db);
+  freshenDemo(db);
   return db;
+}
+
+const lagosDay = (t: Date) => Math.floor((t.getTime() + 3_600_000) / 86_400_000);
+
+/**
+ * The demo's simulated sales are dated from the day the shop was seeded. When a later day starts (Lagos time),
+ * move those simulated sales forward by the same number of days, so "today" and "this week" are never empty.
+ * Sales the owner recorded after seeding are left alone.
+ */
+export function freshenDemo(d: Database.Database, now = new Date()) {
+  const row = d.prepare("SELECT value FROM settings WHERE key='seed_until'").get() as { value: string } | undefined;
+  if (!row) return 0;
+  const until = new Date(row.value);
+  const days = lagosDay(now) - lagosDay(until);
+  if (!(days > 0)) return 0;
+  const shift = days * 86_400_000;
+  const rows = d.prepare("SELECT id, sold_at FROM sales WHERE sold_at <= ?").all(row.value) as Array<{ id: number; sold_at: string }>;
+  const upd = d.prepare("UPDATE sales SET sold_at=? WHERE id=?");
+  d.transaction(() => {
+    for (const r of rows) upd.run(new Date(Math.min(now.getTime(), new Date(r.sold_at).getTime() + shift)).toISOString(), r.id);
+    d.prepare("UPDATE settings SET value=? WHERE key='seed_until'").run(new Date(Math.min(now.getTime(), until.getTime() + shift)).toISOString());
+  })();
+  return days;
 }
 
 function migrate(d: Database.Database) {
@@ -208,6 +232,7 @@ export function seed(d: Database.Database, days = 30) {
       }
     }
     seedSupplierHistory(d, now);
+    setSetting.run("seed_until", now.toISOString());
     appendEvent(d, "seed", `Loaded ${CATALOG.length} products and ${days} days of sales`, "system");
   });
   tx();
@@ -265,7 +290,10 @@ function seedSupplierHistory(d: Database.Database, _now: Date) {
 
 export function resetDb() {
   const d = getDb();
+  // The reset itself goes on the new log, with where the old log ended, so a reset can't hide history quietly.
+  const head = d.prepare("SELECT COUNT(*) AS n, (SELECT hash FROM events ORDER BY id DESC LIMIT 1) AS hash FROM events").get() as { n: number; hash: string | null };
   d.exec(`DELETE FROM events; DELETE FROM price_proposals; DELETE FROM price_batches; DELETE FROM restocks;
           DELETE FROM sales; DELETE FROM products; DELETE FROM settings;`);
   seed(d);
+  appendEvent(d, "reset", `Demo data was reset. The old log had ${head.n} records, ending in hash ${(head.hash ?? GENESIS).slice(0, 16)}…`, "system");
 }

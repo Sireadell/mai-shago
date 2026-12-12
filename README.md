@@ -25,8 +25,8 @@
 5. Back in Chat, ask "I get ₦150k, wetin I go buy?" or "Who sells Peak cheapest?". If the AI's free daily
    limit has run out, tap **▶ Recorded AI run** to watch a real Gemini run, clearly marked as a recording.
 6. **Close shop** (chip at the top of Chat, or the button on **Stock**): the end-of-day routine. Count
-   what's left of the 12 fastest sellers (each box starts at what a usual day would leave, so you only fix
-   the ones that are off) and save. Mai Shago works out what sold since the last count, records those sales
+   what's left of the 12 fastest sellers (each box starts at what the books say; tap − for what sold, and
+   a box left alone records no sale) and save. Mai Shago works out what sold since the last count, records those sales
    at today's price, and builds **tomorrow's order** grouped by the cheapest quoted supplier, with a
    **Send on WhatsApp** button per supplier. Next morning the app opens on a **morning brief** with
    yesterday's numbers and that order. Typing "sold 2 milo sachet" in Chat also records a sale, by plain
@@ -52,7 +52,7 @@ to reorder before it runs out, and answers questions in English, Pidgin or Hausa
 
 The owner stays in charge. The agent can read, count and suggest. It cannot change a price.
 
-**Real shop data.** The demo runs on 52 real items from Assad Ventures, a provision store in Bauchi, with the
+**Real shop data.** The demo runs on 53 real items from Assad Ventures, a provision store in Bauchi, with the
 shop's real buy and sell prices and pack sizes (December 2026), and 37 real carton prices it paid its own
 suppliers in Bauchi markets from June to October, all taken from the store's own stock app. The sales
 history is simulated, so the restock alerts have a month of sales to work from.
@@ -101,9 +101,13 @@ Design choices:
    tool, for the agent or over MCP. `propose_price_updates` writes proposals; only the owner's button
    calls `decideProposal`, and the server only accepts an approval with the owner PIN (`OWNER_PIN`, `1234`
    on the demo). A wrong PIN changes nothing and is written to the log. No price can be approved at or below
-   cost, even with an override. Tests check this (`test/smoke.ts`).
+   cost, even with an override, and an override can never save a cost the checker thinks is misread (a
+   missing zero, wrong pack maths). Typo prices over 10× the suggestion, blank or ₦0 prices, and an older
+   list that would roll back a newer approved price are refused too. Tests check this (`test/smoke.ts`).
 3. **Everything is logged.** Each sale, delivery, price list read and decision goes in an audit log with
-   who did it: owner, agent or system.
+   who did it: owner, the in-app agent, another agent over MCP, or the system. The log is hash-chained, and
+   **Reset demo data** writes where the old log ended onto the new one, so a reset can't hide history quietly.
+   Sale and delivery sizes are capped, so a typo or a hostile caller can't record a ₦180bn sale.
 4. **One tool set, two doors.** The in-app agent and the MCP server share `src/tools.ts`, so other agents
    can use the shop without new code.
 5. **Works on a cheap phone.** One mobile page, no app install, photos shrunk on the phone before upload.
@@ -205,7 +209,7 @@ Or run it locally from Claude Desktop by adding to `claude_desktop_config.json`:
 
 Settings: `PORT`, `DB_PATH`, `SHOP_NAME`, `LLM_PROVIDER`, `GEMINI_MODEL`, `MODEL`, `EFFORT`, `ALLOW_RESET=false` to lock the demo reset.
 
-The demo shop is "Assad Provisions, Bauchi": 52 real items with the shop's real prices, 37 real supplier
+The demo shop is "Assad Provisions, Bauchi": 53 real items with the shop's real prices, 37 real supplier
 carton prices, and 30 days of simulated sales (busier Fridays and Saturdays, a December rush on a few
 items). Sample images are in `test/fixtures/` and `public/samples/`.
 

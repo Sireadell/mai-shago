@@ -17,6 +17,8 @@ import { persistOn, save, sync } from "./persist.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+// Query numbers from strangers: fall back on junk, and keep inside sane bounds.
+const clampNum = (v: unknown, dflt: number, min: number, max: number) => { const n = Number(v ?? dflt); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : dflt; };
 app.use(express.json({ limit: "12mb" }));
 app.use(express.static(path.join(here, "..", "public")));
 
@@ -56,7 +58,7 @@ app.get("/api/stock", wrap(() => shop.stockView()));
 app.get("/api/low-stock", wrap(() => shop.lowStock()));
 app.get("/api/proposals", wrap((req) => shop.listProposals((req.query.status as any) ?? "pending").map((p) => ({ ...p, impact: insights.proposalImpact(p) }))));
 app.get("/api/brief", wrap(() => insights.dailyBrief()));
-app.get("/api/restock-plan", wrap((req) => insights.planRestock(Number(req.query.budget ?? 150000), Number(req.query.cover_days ?? 14))));
+app.get("/api/restock-plan", wrap((req) => insights.planRestock(clampNum(req.query.budget, 150000, 1000, 50_000_000), clampNum(req.query.cover_days, 14, 1, 60))));
 app.get("/api/restock-alerts", wrap(() => insights.restockAlerts()));
 app.put("/api/settings/lead-time", wrap((req) => {
   const days = Number(req.body?.days);
@@ -79,7 +81,7 @@ app.post("/api/proposals/:id/decision", async (req, res) => {
   }
   return wrap(() => {
     if (decision !== "approve" && decision !== "reject") throw new Error("decision must be approve or reject");
-    return shop.decideProposal(Number(req.params.id), decision, final_sell ? Number(final_sell) : undefined, override === true);
+    return shop.decideProposal(Number(req.params.id), decision, final_sell === undefined || final_sell === null ? undefined : String(final_sell).trim() === "" ? NaN : Number(final_sell), override === true);
   })(req, res);
 });
 

@@ -24,4 +24,4 @@
 - A slow reply: keep recording, cut the wait in editing.
 
 ## After
-- Export MP4, under 300 MB. Send me the link and I'll add it to the README and submission text.
+- Export as MP4. Send me the link and I'll add it to the README and submission text.

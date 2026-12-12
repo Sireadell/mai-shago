@@ -1,7 +1,9 @@
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { getDb, resetDb } from "./db.js";
+import { getDb, resetDb, verifyLog } from "./db.js";
+import { parsePriceText } from "./fallback.js";
+import { instructionReason } from "./checker.js";
 import * as shop from "./shop.js";
 import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
 import { runTool, TOOLS } from "./tools.js";
@@ -20,7 +22,7 @@ getDb();
 const wrap = (fn: (req: express.Request, res: express.Response) => unknown) =>
   async (req: express.Request, res: express.Response) => {
     try { const out = await fn(req, res); if (!res.headersSent) res.json(out); }
-    catch (e: any) { console.error(e); res.status(400).json({ error: e?.message ?? String(e) }); }
+    catch (e: any) { console.error(e); res.status(400).json({ error: e?.message ?? String(e), ...(e?.needs_override ? { needs_override: true } : {}) }); }
   };
 
 app.get("/api/health", wrap(() => ({ ok: true, llm: provider(), model: providerLabel() })));
@@ -53,9 +55,35 @@ app.get("/api/activity", wrap(() => shop.recentEvents(40)));
 
 // The only route that changes a selling price. Called from the owner's Approve / Reject buttons.
 app.post("/api/proposals/:id/decision", wrap((req) => {
-  const { decision, final_sell } = req.body ?? {};
+  const { decision, final_sell, override } = req.body ?? {};
   if (decision !== "approve" && decision !== "reject") throw new Error("decision must be approve or reject");
-  return shop.decideProposal(Number(req.params.id), decision, final_sell ? Number(final_sell) : undefined);
+  return shop.decideProposal(Number(req.params.id), decision, final_sell ? Number(final_sell) : undefined, override === true);
+}));
+
+// "Try to sneak a bad price through": runs typed lines through the same matching and price checker
+// the AI's reads go through, without saving anything and without using the AI.
+app.post("/api/checker/try", wrap((req) => {
+  const text = String(req.body?.text ?? "").slice(0, 2000);
+  const items: ReturnType<typeof parsePriceText> = [], raws: string[] = [];
+  for (const raw of text.split(/\r?\n/).slice(0, 10)) for (const it of parsePriceText(raw)) { items.push(it); raws.push(raw.trim()); }
+  if (!items.length) throw new Error("I couldn't find a price on that line. Try something like: Indomie chicken 70g ctn x42 - 990");
+  const lines = shop.dryRunCheck(items).map((l, i) => {
+    const ins = instructionReason(raws[i]);
+    if (!ins || l.reasons.some((r) => r.code === ins.code)) return { ...l, line: raws[i] };
+    return { ...l, line: raws[i], reasons: [...l.reasons, ins], verdict: l.verdict === "block" ? "block" : "warn" };
+  });
+  return { lines };
+}));
+
+// Tamper-evident log: recompute the hash chain. ?pretend=<id> shows what happens if that record had been edited.
+app.get("/api/log/verify", wrap((req) => {
+  const real = verifyLog();
+  if (!req.query.pretend) return { real };
+  const id = Number(req.query.pretend);
+  const row = getDb().prepare("SELECT id, detail FROM events WHERE id=?").get(id) as { id: number; detail: string } | undefined;
+  if (!row) throw new Error("No such record");
+  const edited = /\d/.test(row.detail) ? row.detail.replace(/\d[\d,]*/, "1") : row.detail + " (edited)";
+  return { real, pretend: { id, original: row.detail, edited, result: verifyLog({ id, detail: edited }) } };
 }));
 
 app.post("/api/sale", wrap((req) => runTool("record_sale", { items: req.body?.items ?? [] }, "owner")));

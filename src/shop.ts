@@ -1,6 +1,8 @@
 import { getDb } from "./db.js";
 import { CATEGORY_MARGINS, type Category } from "./catalog.js";
 import { marginOf, suggestSellPrice } from "./pricing.js";
+import { checkLine, checkFinalPrice, type Reason } from "./checker.js";
+import { appendEvent } from "./db.js";
 
 export type Product = {
   id: number; sku: string; name: string; brand: string; category: string; unit: string;
@@ -36,7 +38,7 @@ export function setLeadTimeDays(days: number) {
 }
 
 export function logEvent(kind: string, detail: string, actor: "owner" | "agent" | "system") {
-  getDb().prepare("INSERT INTO events(kind, detail, actor) VALUES (?,?,?)").run(kind, detail, actor);
+  appendEvent(getDb(), kind, detail, actor);
 }
 
 // ---------- periods ----------
@@ -262,6 +264,7 @@ export type Proposal = {
   new_unit_cost: number; old_unit_cost: number | null; old_sell: number | null; target_margin: number;
   suggested_sell: number; margin_at_old_price: number | null; flags: string[]; match_note: string | null;
   status: string; final_sell: number | null; decided_at: string | null;
+  check_verdict: "pass" | "warn" | "block"; check_reasons: Reason[];
 };
 
 function resolveUnitCost(item: ExtractedItem, p: Product | undefined): { cost: number; units: number | null; note?: string } | null {
@@ -288,6 +291,8 @@ export function createPriceBatch(items: ExtractedItem[], opts: { source: "text" 
     const { lastInsertRowid } = d.prepare("INSERT INTO price_batches(supplier, source, raw_text, extracted_by) VALUES (?,?,?,?)")
       .run(opts.supplier ?? null, opts.source, opts.raw_text ?? null, opts.extracted_by);
     const batchId = Number(lastInsertRowid);
+    type Line = { item: ExtractedItem; p?: Product; uc: { cost: number; units: number | null; note?: string }; matchNote: string | null };
+    const lines: Line[] = [];
     for (const item of items) {
       let p: Product | undefined;
       let matchNote: string | null = null;
@@ -301,6 +306,10 @@ export function createPriceBatch(items: ExtractedItem[], opts: { source: "text" 
       }
       const uc = resolveUnitCost(item, p);
       if (!uc) { skipped.push(item.supplier_item); continue; }
+      lines.push({ item, p, uc, matchNote });
+    }
+    for (const { item, p, uc, matchNote: note } of lines) {
+      let matchNote = note;
       const flags: string[] = [];
       let target = 0.15, suggested = 0, marginOld: number | null = null;
       if (p) {
@@ -320,21 +329,56 @@ export function createPriceBatch(items: ExtractedItem[], opts: { source: "text" 
         suggested = suggestSellPrice(uc.cost, target);
       }
       if (uc.note) matchNote = [matchNote, uc.note].filter(Boolean).join(". ");
+      const check = checkLine({
+        supplier_item: item.supplier_item, pack_price: item.pack_price, unit_price: item.unit_price,
+        units_per_pack: item.units_per_pack, new_unit_cost: uc.cost, suggested_sell: suggested,
+        product: p ?? null, history: p ? supplierCostHistory(p.id) : [],
+        duplicateCosts: p ? lines.filter((l) => l.p?.id === p.id && l.item !== item).map((l) => l.uc.cost) : [],
+      });
       const r = d.prepare(`INSERT INTO price_proposals(batch_id, product_id, supplier_item, pack_label, units_per_pack, pack_price, new_unit_cost,
-          old_unit_cost, old_sell, target_margin, suggested_sell, margin_at_old_price, flags, match_note, status)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          old_unit_cost, old_sell, target_margin, suggested_sell, margin_at_old_price, flags, match_note, status, check_verdict, check_reasons)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
         batchId, p?.id ?? null, item.supplier_item, item.pack_description ?? p?.pack_label ?? null, uc.units,
         item.pack_price ?? null, Math.round(uc.cost * 100) / 100, p?.cost_price ?? null, p?.sell_price ?? null,
-        target, suggested, marginOld, flags.join(","), matchNote, p ? "pending" : "unmatched");
+        target, suggested, marginOld, flags.join(","), matchNote, p ? "pending" : "unmatched", check.verdict, JSON.stringify(check.reasons));
       proposals.push(Number(r.lastInsertRowid));
     }
   })();
-  logEvent("price_list", `Read ${items.length} lines from a ${opts.source} price list via ${opts.extracted_by}; ${proposals.length} proposals waiting for approval`, opts.actor);
-  return { proposals: proposals.map(getProposal).filter(Boolean) as Proposal[], skipped };
+  const made = proposals.map(getProposal).filter(Boolean) as Proposal[];
+  const held = made.filter((x) => x.check_verdict === "block").length;
+  logEvent("price_list", `Read ${items.length} lines from a ${opts.source} price list via ${opts.extracted_by}; ${proposals.length} proposals waiting for approval${held ? `, ${held} held by the price checker` : ""}`, opts.actor);
+  return { proposals: made, skipped };
+}
+
+/** Past approved supplier unit costs for one product (the shop's own quote history). */
+export function supplierCostHistory(productId: number): number[] {
+  return (getDb().prepare("SELECT new_unit_cost FROM price_proposals WHERE product_id=? AND status='approved' ORDER BY id DESC LIMIT 20")
+    .all(productId) as Array<{ new_unit_cost: number }>).map((r) => r.new_unit_cost);
+}
+
+/** Runs a price list through matching and the checker without saving anything (for the "try to sneak one through" box). */
+export function dryRunCheck(items: ExtractedItem[]) {
+  const all = listProducts();
+  return items.map((item) => {
+    let p: Product | undefined = item.matched_product_id ? all.find((x) => x.id === item.matched_product_id) : undefined;
+    if (!p) { const m = findProducts(item.supplier_item, 2); if (m[0] && m[0].score >= 0.6) p = m[0]; }
+    const uc = resolveUnitCost(item, p);
+    if (!uc) return { supplier_item: item.supplier_item, product: p?.name ?? null, verdict: "block" as const, reasons: [{ code: "no_price", level: "block" as const, text: "No price found on this line." }] };
+    const suggested = suggestSellPrice(uc.cost, p ? targetMargin(p.category) : 0.15);
+    const others = items.filter((o) => o !== item).map((o) => {
+      const op = o.matched_product_id ? all.find((x) => x.id === o.matched_product_id) : findProducts(o.supplier_item, 1)[0];
+      return op && p && op.id === p.id ? resolveUnitCost(o, op)?.cost : undefined;
+    }).filter((c): c is number => c !== undefined);
+    const v = checkLine({ supplier_item: item.supplier_item, pack_price: item.pack_price, unit_price: item.unit_price, units_per_pack: item.units_per_pack,
+      new_unit_cost: uc.cost, suggested_sell: suggested, product: p ?? null, history: p ? supplierCostHistory(p.id) : [], duplicateCosts: others });
+    return { supplier_item: item.supplier_item, product: p?.name ?? null, unit_cost: Math.round(uc.cost * 100) / 100, current_cost: p?.cost_price ?? null,
+      current_price: p?.sell_price ?? null, suggested_price: suggested, ...v };
+  });
 }
 
 function rowToProposal(r: any): Proposal {
-  return { ...r, flags: r.flags ? String(r.flags).split(",").filter(Boolean) : [] };
+  return { ...r, flags: r.flags ? String(r.flags).split(",").filter(Boolean) : [],
+    check_verdict: r.check_verdict ?? "pass", check_reasons: r.check_reasons ? JSON.parse(r.check_reasons) : [] };
 }
 
 export function getProposal(id: number): Proposal | undefined {
@@ -350,7 +394,7 @@ export function listProposals(status: "pending" | "decided" | "all" = "pending")
 }
 
 // Only the owner (via the app's Approve button / API) can call this. The agent has no tool for it.
-export function decideProposal(id: number, decision: "approve" | "reject", finalSell?: number) {
+export function decideProposal(id: number, decision: "approve" | "reject", finalSell?: number, override = false) {
   const d = getDb();
   const pp = getProposal(id);
   if (!pp) throw new Error("Proposal not found");
@@ -360,12 +404,19 @@ export function decideProposal(id: number, decision: "approve" | "reject", final
     logEvent("price_rejected", `${pp.product_name ?? pp.supplier_item}: kept as is`, "owner");
     return getProposal(id)!;
   }
-  const sell = finalSell && finalSell > 0 ? finalSell : pp.suggested_sell;
+  const sell = finalSell !== undefined && finalSell !== null && !Number.isNaN(finalSell) ? finalSell : pp.suggested_sell;
+  // The price checker's holds and the price the owner typed are checked here, in code, on every approval.
+  if (!override) {
+    if (pp.check_verdict === "block")
+      throw Object.assign(new Error(`The price checker held this: ${pp.check_reasons.filter((r) => r.level === "block").map((r) => r.text).join(" ")}`), { needs_override: true });
+    const bad = checkFinalPrice(sell, pp.new_unit_cost, pp.suggested_sell);
+    if (bad) throw Object.assign(new Error(bad.text), { needs_override: true });
+  } else if (!(sell > 0)) throw new Error("That price is not a real number.");
   d.transaction(() => {
     d.prepare("UPDATE products SET cost_price=?, sell_price=?, updated_at=datetime('now') WHERE id=?").run(pp.new_unit_cost, sell, pp.product_id);
     d.prepare("UPDATE price_proposals SET status='approved', final_sell=?, decided_at=datetime('now') WHERE id=?").run(sell, id);
   })();
-  logEvent("price_approved", `${pp.product_name}: cost ₦${pp.old_unit_cost} → ₦${pp.new_unit_cost}, price ₦${pp.old_sell} → ₦${sell}`, "owner");
+  logEvent("price_approved", `${pp.product_name}: cost ₦${pp.old_unit_cost} → ₦${pp.new_unit_cost}, price ₦${pp.old_sell} → ₦${sell}${override ? " (approved over a price checker warning)" : ""}`, "owner");
   return getProposal(id)!;
 }
 

@@ -1,7 +1,7 @@
 // Fast checks with no network: npm test
 process.env.DB_PATH = ":memory:";
 import assert from "node:assert/strict";
-const { getDb } = await import("../src/db.js");
+const { getDb, verifyLog } = await import("../src/db.js");
 const shop = await import("../src/shop.js");
 const insights = await import("../src/insights.js");
 const { TOOLS, runTool } = await import("../src/tools.js");
@@ -84,6 +84,37 @@ t("offline answers: profit, brief, budget", () => {
 t("MCP and agent share the same tools", () => {
   const out = runTool("find_products", { query: "semo" }) as any[];
   assert.ok(out.some((p) => /Semovita/.test(p.name)));
+});
+
+t("price checker holds an AI misread, and approval refuses it without the owner's override", () => {
+  const indo = shop.findProducts("indomie 70g")[0];
+  const before = shop.getProduct(indo.id)!.sell_price;
+  const r = shop.createPriceBatch(parsePriceText("Indomie 70g ctn x42 - 990"), { source: "text", extracted_by: "test", actor: "agent" });
+  const p = r.proposals[0];
+  assert.equal(p.check_verdict, "block");
+  assert.ok(p.check_reasons.some((x) => x.code === "cost_way_off" && /missing zero/.test(x.text)));
+  assert.throws(() => shop.decideProposal(p.id, "approve"), /price checker held this/);
+  assert.equal(shop.getProduct(indo.id)!.sell_price, before);
+  // a price below cost typed by the owner is refused too
+  const ok = shop.createPriceBatch(parsePriceText("Indomie 70g ctn x42 - 10,080"), { source: "text", extracted_by: "test", actor: "agent" }).proposals[0];
+  assert.notEqual(ok.check_verdict, "block", JSON.stringify(ok.check_reasons));
+  assert.throws(() => shop.decideProposal(ok.id, "approve", 200), /not above the cost/);
+  shop.decideProposal(ok.id, "approve");
+  shop.decideProposal(p.id, "reject");
+});
+
+t("activity log is hash-chained and catches an edited record", () => {
+  const v = verifyLog();
+  assert.ok(v.ok && v.records > 3);
+  const first = getDb().prepare("SELECT id, detail FROM events ORDER BY id LIMIT 1 OFFSET 2").get() as { id: number; detail: string };
+  const bad = verifyLog({ id: first.id, detail: first.detail + "!" });
+  assert.equal(bad.ok, false);
+  assert.equal((bad as any).broken_at, first.id);
+  // a real edit straight in the database is caught too, and putting it back restores the chain
+  getDb().prepare("UPDATE events SET detail = detail || '!' WHERE id=?").run(first.id);
+  assert.equal(verifyLog().ok, false);
+  getDb().prepare("UPDATE events SET detail = ? WHERE id=?").run(first.detail, first.id);
+  assert.equal(verifyLog().ok, true);
 });
 
 console.log(`\n${n} checks passed`);

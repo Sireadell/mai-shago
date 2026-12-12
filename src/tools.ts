@@ -97,6 +97,8 @@ export const TOOLS: ToolDef[] = [
           old_unit_cost: p.old_unit_cost, current_price: p.old_sell, suggested_price: p.suggested_sell,
           margin_at_current_price: p.margin_at_old_price === null ? null : Math.round(p.margin_at_old_price * 1000) / 10 + "%",
           target_margin: Math.round(p.target_margin * 1000) / 10 + "%", flags: p.flags, note: p.match_note,
+          price_checker: p.check_verdict === "block" ? "HELD: the owner must check this line before it can be approved" : p.check_verdict,
+          checker_reasons: p.check_reasons.map((r) => r.text),
         })),
         skipped_lines: r.skipped,
       };

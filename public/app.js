@@ -19,7 +19,7 @@ Thank you sir`;
 async function api(path, body, method = "POST") {
   const r = await fetch(path, body ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json();
-  if (!r.ok) throw new Error(j.error || "Request failed");
+  if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { needs_override: !!j.needs_override });
   return j;
 }
 
@@ -173,8 +173,10 @@ async function loadProposals() {
   el.innerHTML = list.length ? "" : `<div class="empty">No price changes waiting. Send a supplier price list in Chat.</div>`;
   for (const p of list) {
     const risky = p.flags.some((f) => ["loss_at_current_price", "check_pack_size", "big_jump"].includes(f));
+    const held = p.check_verdict === "block";
     const c = document.createElement("div");
-    c.className = "card" + (risky ? " risk" : "");
+    c.className = "card" + (held ? " held" : risky ? " risk" : "");
+    const checker = checkerHtml(p.check_verdict, p.check_reasons);
     if (!p.product_id) {
       c.innerHTML = `<h4>${esc(p.supplier_item)}</h4><div class="from">Not in your product list · supplier cost ${naira(p.new_unit_cost)}${p.units_per_pack ? " per unit" : ""}</div>
         <div class="actions"><button data-act="reject">Dismiss</button></div>`;
@@ -188,9 +190,10 @@ async function loadProposals() {
         <div class="row"><span>Target margin</span><b>${pct(p.target_margin)}</b></div>
         <div class="badges">${p.flags.map((f) => { const [k, t] = FLAG(f); return `<span class="badge ${k}">${esc(t)}</span>`; }).join("")}</div>
         ${p.match_note ? `<div class="from">${esc(p.match_note)}</div>` : ""}
+        ${checker}
         <div class="price-edit"><span>New price</span><input type="number" inputmode="numeric" value="${p.suggested_sell}" /><span class="m"></span></div>
         ${p.impact && p.impact.units_per_week ? `<div class="row impact"><span>Profit a week (${p.impact.units_per_week} sold)</span><b class="iv"></b></div>` : ""}
-        <div class="actions"><button data-act="reject">Keep ${naira(p.old_sell)}</button><button data-act="approve" class="approve">Approve</button></div>`;
+        <div class="actions"><button data-act="reject">Keep ${naira(p.old_sell)}</button><button data-act="approve" class="approve${held ? " anyway" : ""}">${held ? "Approve anyway" : "Approve"}</button></div>`;
       const inp = c.querySelector("input"), m = c.querySelector(".price-edit .m");
       const iv = c.querySelector(".iv");
       const upd = () => {
@@ -207,15 +210,46 @@ async function loadProposals() {
     }
     c.querySelectorAll("[data-act]").forEach((b) => (b.onclick = async () => {
       b.disabled = true;
+      const body = { decision: b.dataset.act, final_sell: c.querySelector("input")?.value };
       try {
-        await api(`/api/proposals/${p.id}/decision`, { decision: b.dataset.act, final_sell: c.querySelector("input")?.value });
+        if (b.dataset.act === "approve" && held && !confirm("The price checker held this line:\n\n" + p.check_reasons.filter((r) => r.level === "block").map((r) => "• " + r.text).join("\n") + "\n\nApprove it anyway?")) { b.disabled = false; return; }
+        await api(`/api/proposals/${p.id}/decision`, { ...body, override: held });
         c.style.opacity = 0.4; setTimeout(loadProposals, 250); loadOverview();
-      } catch (e) { alert(e.message); b.disabled = false; }
+      } catch (e) {
+        if (e.needs_override && confirm(e.message + "\n\nUse this price anyway?")) {
+          try { await api(`/api/proposals/${p.id}/decision`, { ...body, override: true }); c.style.opacity = 0.4; setTimeout(loadProposals, 250); loadOverview(); return; }
+          catch (e2) { alert(e2.message); }
+        } else if (!e.needs_override) alert(e.message);
+        b.disabled = false;
+      }
     }));
     el.appendChild(c);
   }
   const done = await api("/api/proposals?status=decided");
   $("#decided").innerHTML = done.map((p) => `<div class="mini">${esc(p.product_name ?? p.supplier_item)}: ${p.status === "approved" ? `approved at ${naira(p.final_sell)}` : p.status === "rejected" ? `kept at ${naira(p.old_sell)}` : "dismissed"}</div>`).join("") || `<div class="mini">Nothing yet.</div>`;
+}
+
+function checkerHtml(verdict, reasons) {
+  if (verdict === "block") return `<div class="checker block"><b>Price checker held this</b><ul>${reasons.map((r) => `<li class="${r.level}">${esc(r.text)}</li>`).join("")}</ul></div>`;
+  if (verdict === "warn") return `<div class="checker warn"><b>Price checker notes</b><ul>${reasons.map((r) => `<li>${esc(r.text)}</li>`).join("")}</ul></div>`;
+  return `<div class="checker pass">✓ Price checker: nothing odd</div>`;
+}
+
+// ---------- try to sneak a bad price through ----------
+document.querySelectorAll("#tryChips button").forEach((b) => (b.onclick = () => { $("#tryText").value = b.dataset.t; runTry(); }));
+$("#tryGo").onclick = () => runTry();
+async function runTry() {
+  const out = $("#tryOut");
+  out.innerHTML = `<div class="m">Checking…</div>`;
+  try {
+    const r = await api("/api/checker/try", { text: $("#tryText").value });
+    out.innerHTML = r.lines.map((l) => `<div class="tryline">
+      <div class="row"><b>${esc(l.line)}</b></div>
+      <div class="m">${l.product ? `Matched to ${esc(l.product)} · last cost ${naira(l.current_cost)}` : "Not matched to a product"}${l.unit_cost != null ? ` · reads as ${naira(l.unit_cost)} a unit` : ""}</div>
+      ${checkerHtml(l.verdict, l.reasons)}
+      <div class="m">${l.verdict === "block" ? "This would reach Approvals held, and could only be used if you tap Approve anyway." : l.verdict === "warn" ? "This would reach Approvals with the notes above." : "This would reach Approvals as a normal suggestion."}</div>
+    </div>`).join("");
+  } catch (e) { out.innerHTML = `<div class="m">${esc(e.message)}</div>`; }
 }
 
 // ---------- stock ----------
@@ -274,8 +308,28 @@ function openRecord(item) {
 async function loadLog() {
   const ev = await api("/api/activity");
   const who = { owner: "You", agent: "Mai Shago", system: "System" };
-  $("#log").innerHTML = ev.map((e) => `<div class="mini"><b>${who[e.actor] ?? e.actor}</b> · ${esc(e.detail)}<br><span>${new Date(e.created_at.replace(" ", "T") + "Z").toLocaleString()}</span></div>`).join("");
+  $("#log").innerHTML = ev.map((e) => `<div class="mini"><b>${who[e.actor] ?? e.actor}</b> · ${esc(e.detail)}<br><span>${new Date(e.created_at.replace(" ", "T") + "Z").toLocaleString()} · record #${e.id}${e.hash ? ` · <code title="${esc(e.hash)}">${esc(e.hash.slice(0, 8))}</code>` : ""}</span></div>`).join("");
+  checkChain();
 }
+async function checkChain() {
+  const el = $("#chainStatus");
+  try {
+    const { real } = await api("/api/log/verify");
+    el.innerHTML = real.ok ? `<b class="okc">✓ Log intact</b> · all ${real.records} records link up, none changed or removed`
+      : `<b class="bad">✗ Log broken at record #${real.broken_at}</b> · ${esc(real.reason)}`;
+  } catch (e) { el.textContent = e.message; }
+}
+$("#chainCheck").onclick = () => { $("#chainTamperOut").innerHTML = ""; checkChain(); };
+$("#chainTamper").onclick = async () => {
+  const ev = await api("/api/activity");
+  const target = ev.find((e) => e.kind === "price_approved") ?? ev.find((e) => /\d/.test(e.detail)) ?? ev.at(-1);
+  const r = await api("/api/log/verify?pretend=" + target.id);
+  const t = r.pretend;
+  $("#chainTamperOut").innerHTML = `<div class="checker block"><b>Pretend edit of record #${t.id}</b>
+    <ul><li>Was: ${esc(t.original)}</li><li>Changed to: ${esc(t.edited)}</li>
+    <li>${t.result.ok ? "Not caught" : `Caught: the chain breaks at record #${t.result.broken_at}. ${esc(t.result.reason)}`}</li></ul>
+    <div class="m">Nothing was really changed. The real log is still intact.</div></div>`;
+};
 $("#resetBtn").onclick = async () => {
   if (!confirm("Reset all demo data?")) return;
   await api("/api/reset", {});

@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { CATALOG, CATEGORY_MARGINS } from "./catalog.js";
 
 // Vercel functions can only write to /tmp; the demo reseeds itself there when empty.
@@ -92,6 +93,57 @@ function migrate(d: Database.Database) {
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `);
+  // Columns added after the first release: add them to older databases.
+  const has = (table: string, col: string) => (d.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).some((c) => c.name === col);
+  if (!has("price_proposals", "check_verdict")) d.exec("ALTER TABLE price_proposals ADD COLUMN check_verdict TEXT NOT NULL DEFAULT 'pass'");
+  if (!has("price_proposals", "check_reasons")) d.exec("ALTER TABLE price_proposals ADD COLUMN check_reasons TEXT NOT NULL DEFAULT '[]'");
+  if (!has("events", "prev_hash")) d.exec("ALTER TABLE events ADD COLUMN prev_hash TEXT");
+  if (!has("events", "hash")) d.exec("ALTER TABLE events ADD COLUMN hash TEXT");
+  // Records written before the chain existed get linked once, in order, the first time this runs.
+  const unlinked = d.prepare("SELECT COUNT(*) AS n FROM events WHERE hash IS NULL").get() as { n: number };
+  if (unlinked.n > 0) {
+    let prev = GENESIS;
+    const upd = d.prepare("UPDATE events SET prev_hash=?, hash=? WHERE id=?");
+    for (const r of d.prepare("SELECT * FROM events ORDER BY id").all() as EventRow[]) {
+      const h = eventHash(prev, r.kind, r.detail, r.actor, r.created_at);
+      upd.run(prev, h, r.id);
+      prev = h;
+    }
+  }
+}
+
+// ---------- tamper-evident activity log ----------
+// Each record stores the hash of the record before it, so changing or deleting any past record
+// breaks every link after it. verifyLog() recomputes the whole chain.
+export const GENESIS = "0".repeat(64);
+
+function eventHash(prev: string, kind: string, detail: string, actor: string, createdAt: string): string {
+  return crypto.createHash("sha256").update(JSON.stringify([prev, kind, detail, actor, createdAt])).digest("hex");
+}
+
+export function appendEvent(d: Database.Database, kind: string, detail: string, actor: string) {
+  const last = d.prepare("SELECT hash FROM events ORDER BY id DESC LIMIT 1").get() as { hash: string | null } | undefined;
+  const prev = last?.hash ?? GENESIS;
+  const createdAt = new Date().toISOString().slice(0, 19).replace("T", " ");
+  d.prepare("INSERT INTO events(kind, detail, actor, created_at, prev_hash, hash) VALUES (?,?,?,?,?,?)")
+    .run(kind, detail, actor, createdAt, prev, eventHash(prev, kind, detail, actor, createdAt));
+}
+
+type EventRow = { id: number; kind: string; detail: string; actor: string; created_at: string; prev_hash: string | null; hash: string | null };
+
+/** Recomputes the chain. With `pretend`, checks it as if one record had been edited, without changing anything. */
+export function verifyLog(pretend?: { id: number; detail: string }) {
+  const rows = getDb().prepare("SELECT * FROM events ORDER BY id").all() as EventRow[];
+  let prev = GENESIS;
+  for (let i = 0; i < rows.length; i++) {
+    const r = pretend && rows[i].id === pretend.id ? { ...rows[i], detail: pretend.detail } : rows[i];
+    const expect = eventHash(prev, r.kind, r.detail, r.actor, r.created_at);
+    if (r.prev_hash !== prev || r.hash !== expect)
+      return { ok: false, records: rows.length, checked: i, broken_at: r.id, record: { id: r.id, detail: r.detail },
+        reason: r.prev_hash !== prev ? "This record does not point to the one before it, so a record was removed or reordered." : "This record's content no longer matches its fingerprint, so it was changed after it was written." };
+    prev = r.hash!;
+  }
+  return { ok: true, records: rows.length, checked: rows.length, last_hash: prev };
 }
 
 // Small seeded PRNG so the demo data is the same on every fresh start.
@@ -148,8 +200,7 @@ export function seed(d: Database.Database, days = 30) {
       }
     }
     seedSupplierHistory(d, now);
-    d.prepare("INSERT INTO events(kind, detail, actor) VALUES ('seed', ?, 'system')")
-      .run(`Loaded ${CATALOG.length} products and ${days} days of sales`);
+    appendEvent(d, "seed", `Loaded ${CATALOG.length} products and ${days} days of sales`, "system");
   });
   tx();
 }
@@ -200,6 +251,7 @@ function seedSupplierHistory(d: Database.Database, _now: Date) {
     const unitCost = Math.round((packPrice / p.units_per_pack) * 100) / 100;
     insP.run(batches.get(key), p.id, `${p.name} ${p.pack_label}`, p.pack_label, p.units_per_pack, packPrice, unitCost, null, null,
       margins[p.category] ?? 0.05, p.sell_price, null, "", null, "approved", p.sell_price, at);
+    appendEvent(d, "import", `From Price Keeper: ${p.name} from ${supplier}, ₦${packPrice.toLocaleString("en-NG")} for a ${p.pack_label} (${date})`, "system");
   }
 }
 

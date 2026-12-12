@@ -25,9 +25,16 @@ matches each line to the shop's products. Plain code then works out the unit cos
 a selling price at the shop's target margin, rounded the way Nigerian shops price. Lines that need a human
 are flagged: now selling at a loss, big cost jump, odd pack size, item not stocked.
 
+Before any suggestion reaches the owner, plain code checks the price the model read: pack maths, a missing
+or extra zero, a carton price read as one unit, a cost far outside what that supplier charged before, the
+same item at two prices, a price at or below cost, and text in the list that tries to give the AI orders. In
+a test with 477 planted mistakes it held 465 (97%) and wrongly held none of 159 honest prices. A held price
+needs a second, deliberate tap to approve. Judges can try to sneak a bad price past it on the live demo.
+
 The owner sees each suggestion with the new margin and how much more or less profit it makes a week, edits
 it if they like, and approves or keeps the old price. The agent has no tool that can change a price; only
-the owner's button can. Every action goes in an audit log.
+the owner's button can. Every action goes in an audit log where each record is chained to the one before it
+by a SHA-256 hash, so an edit to any past record is caught at that record; the demo has a button to try it.
 
 Mai Shago also watches how fast each item sells. It compares this week's pace with the three weeks before,
 works out how many days of stock are left, and allows for the supplier's lead time. When a best seller will
@@ -48,7 +55,9 @@ env) → 14 shared tools → deterministic pricing, restock-alert and planning c
 supplier quotes, price proposals, audit log). The same tools are exposed over MCP (stdio). Price changes
 are proposals; the only route that applies one is the owner's approval endpoint. An offline rules-only
 mode keeps the app working with no API key. Tested with unit checks, fake-API loop tests for Gemini and
-Claude, and a 14-case price-list accuracy eval.
+Claude, a 14-case price-list accuracy eval (39/39 typed lines, 16/16 photo lines), and a 477-mistake
+price-checker eval. Two real Gemini runs on the sample photos are saved and replay in the app, so judges can
+watch the agent work even when the free tier's daily limit has run out.
 
 **Links:** GitHub: https://github.com/Sireadell/mai-shago (make public before submitting) · Live demo: https://mai-shago.vercel.app · Video: _(upload MP4)_ · Slides: _(upload PDF)_ · Cover: _(upload 16:9)_
 

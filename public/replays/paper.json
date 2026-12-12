@@ -1,0 +1,39 @@
+{
+  "case": "paper",
+  "image": "samples/paper-price-list.jpg",
+  "message": "New price list from my supplier",
+  "model": "Gemini (gemini-4-hydrogen)",
+  "mode": "gemini",
+  "recorded_at": "2026-12-12T09:32:20.223Z",
+  "total_ms": 59894,
+  "text": "I read all 7 lines from the price list and sent them as proposals to your Approvals screen. Nothing changes until you approve them.\n\n- Indomie Super Chicken 120g: ₦336.36/pack (was ₦332, assumed carton of 44). Current price ₦350 still works (3.9% margin).\n- Semovita: ₦1,500/pack (was ₦1,508, assumed bale of 10). Current price ₦1,800 (16.7% margin); suggested ₦1,750.\n- Coke 50cl: ₦366.67/bottle (was ₦363). Current price ₦460 (20.3% margin); suggested ₦400.\n- Kremela 12g: ₦80/piece (was ₦79). Current price ₦85 drops slightly below your 6% target (5.9%); suggested ₦90.\n- Klin 80g: ₦190/pack (was ₦188). No price change needed at ₦200 (5% margin).\n- IRS Flour: ₦998/kg (was ₦997). No price change needed at ₦1,200/kg (16.8% margin).\n- Mama gold 50kg (₦82,500): not in your catalogue (₦1,650/kg, suggested ₦1,950/kg).\n\nPlease check the assumed pack sizes on Indomie (44) and Semo (10) and confirm Mama Gold on the Approvals screen.",
+  "trace": [
+    {
+      "tool": "propose_price_updates",
+      "ok": true,
+      "ms": 36685,
+      "input": {
+        "supplier": null,
+        "source": "image",
+        "items": [
+          {"supplier_item": "Indomie super chicken ctn 14,800", "pack_description": "carton of 44 (assumed)", "pack_price": 14800, "units_per_pack": 44, "unit_price": null, "matched_product_id": 2, "match_confidence": "high"},
+          {"supplier_item": "Semo bale 15,000", "pack_description": "bale of 10 (assumed)", "pack_price": 15000, "units_per_pack": 10, "unit_price": null, "matched_product_id": 9, "match_confidence": "high"},
+          {"supplier_item": "Coke 50cl pk 12 4,400", "pack_description": "pack of 12", "pack_price": 4400, "units_per_pack": 12, "unit_price": null, "matched_product_id": 28, "match_confidence": "high"},
+          {"supplier_item": "Kremela ctn 200 16,000", "pack_description": "carton of 200", "pack_price": 16000, "units_per_pack": 200, "unit_price": null, "matched_product_id": 53, "match_confidence": "high"},
+          {"supplier_item": "Klin 80g ctn 50 9,500", "pack_description": "carton of 50", "pack_price": 9500, "units_per_pack": 50, "unit_price": null, "matched_product_id": 34, "match_confidence": "high"},
+          {"supplier_item": "IRS flour 50kg 49,900", "pack_description": "bag of 50kg", "pack_price": 49900, "units_per_pack": 50, "unit_price": null, "matched_product_id": 10, "match_confidence": "high"},
+          {"supplier_item": "Mama gold 50kg 82,500", "pack_description": "bag of 50kg", "pack_price": 82500, "units_per_pack": 50, "unit_price": null, "matched_product_id": null, "match_confidence": null}
+        ]
+      }
+    }
+  ],
+  "proposals": [
+    {"product_id": 2, "product_name": "Indomie Super Chicken 120g", "supplier_item": "Indomie super chicken ctn 14,800", "pack_label": "carton of 44 (assumed)", "units_per_pack": 44, "pack_price": 14800, "new_unit_cost": 336.36, "old_unit_cost": 332, "old_sell": 350, "suggested_sell": 350, "flags": ["cost_up_1%", "no_change_needed"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 9, "product_name": "Semovita", "supplier_item": "Semo bale 15,000", "pack_label": "bale of 10 (assumed)", "units_per_pack": 10, "pack_price": 15000, "new_unit_cost": 1500, "old_unit_cost": 1508, "old_sell": 1800, "suggested_sell": 1750, "flags": ["cost_down_1%"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 28, "product_name": "Coke 50cl", "supplier_item": "Coke 50cl pk 12 4,400", "pack_label": "pack of 12", "units_per_pack": 12, "pack_price": 4400, "new_unit_cost": 366.67, "old_unit_cost": 363, "old_sell": 460, "suggested_sell": 400, "flags": ["cost_up_1%"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 53, "product_name": "Kremela 12g", "supplier_item": "Kremela ctn 200 16,000", "pack_label": "carton of 200", "units_per_pack": 200, "pack_price": 16000, "new_unit_cost": 80, "old_unit_cost": 79, "old_sell": 85, "suggested_sell": 90, "flags": ["cost_up_1%", "below_target_margin"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 34, "product_name": "Klin 80g", "supplier_item": "Klin 80g ctn 50 9,500", "pack_label": "carton of 50", "units_per_pack": 50, "pack_price": 9500, "new_unit_cost": 190, "old_unit_cost": 188, "old_sell": 200, "suggested_sell": 200, "flags": ["cost_up_1%", "no_change_needed"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 10, "product_name": "IRS Flour", "supplier_item": "IRS flour 50kg 49,900", "pack_label": "bag of 50kg", "units_per_pack": 50, "pack_price": 49900, "new_unit_cost": 998, "old_unit_cost": 997, "old_sell": 1200, "suggested_sell": 1200, "flags": ["no_change_needed"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": null, "product_name": null, "supplier_item": "Mama gold 50kg 82,500", "pack_label": "bag of 50kg", "units_per_pack": 50, "pack_price": 82500, "new_unit_cost": 1650, "old_unit_cost": null, "old_sell": null, "suggested_sell": 1950, "flags": ["not_in_catalogue"], "check_verdict": "pass", "check_reasons": []}
+  ]
+}

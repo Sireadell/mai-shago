@@ -18,16 +18,23 @@
    the shop doesn't stock it.
 3. Open **Approve**. Each suggestion shows old and new cost, the suggested price, the margin and the
    weekly profit change. Edit one, approve it, keep the old price on another. Nothing changed until you tapped.
-4. Back in Chat, ask "I get ₦150k, wetin I go buy?" or "Who sells Peak cheapest?".
-5. Agents: point any MCP client at `https://mai-shago.vercel.app/mcp` (Streamable HTTP). It gets the same
+4. Still on **Approve**, open **Try to sneak a bad price past the checker** and tap a preset (missing zero,
+   extra zero, the same item at two prices, an instruction hidden in the list). Plain code, not the AI,
+   holds the bad price, so it can't reach your shelf with one tap.
+5. Back in Chat, ask "I get ₦150k, wetin I go buy?" or "Who sells Peak cheapest?". If the AI's free daily
+   limit has run out, tap **▶ Recorded AI run** to watch a real Gemini run, clearly marked as a recording.
+6. In **Log**, tap **Check the log**, then **Pretend someone edited a record**. Every record is chained to
+   the one before it, so an edit is caught at the exact record.
+7. Agents: point any MCP client at `https://mai-shago.vercel.app/mcp` (Streamable HTTP). It gets the same
    14 tools, and still can't approve a price.
 
 **Reset demo data** at the bottom of the **Log** tab puts everything back. The AI runs on Gemini's free tier (20 requests a
 day); when that runs out the app switches to its rules reader for typed lists and says so.
 
-**Numbers:** the AI read 39/39 lines of 12 typed test lists right, with 0 wrong product matches. On the sample
-list, Power Oil was losing ₦742 a week; approving all the suggestions adds about ₦9,950 a week. Details in
-[docs/EVAL.md](docs/EVAL.md).
+**Numbers:** the AI read 39/39 lines of 12 typed test lists and 16/16 lines of the two photos right, with 0
+wrong product matches. The price checker held 465 of 477 planted mistakes (97%) and wrongly held 0 of 159
+honest prices. On the sample list, Power Oil was losing ₦742 a week; approving all the suggestions adds about
+₦9,950 a week. Details in [docs/EVAL.md](docs/EVAL.md).
 
 Naira prices move every week. A provision store owner gets a new price list from the wholesaler on
 WhatsApp, then reprices hundreds of items from memory, and the margin quietly disappears. Mai Shago
@@ -120,9 +127,29 @@ within 1.5%, or correctly left unmatched.
 
 | | Typed lists (39 lines) | Photos (16 lines) | Wrong matches |
 |---|---|---|---|
-| AI (Gemini, live demo) | **39/39** | not measured yet (free-tier daily limit) | 0 |
+| AI (Gemini, live demo) | **39/39** | **16/16** | 0 |
 | Rules only, before Hausa fix | 36/39 | 0/16 | 0 |
 | Rules only, after Hausa fix | 39/39 (tuned on these lists) | 0/16 | 0 |
+
+### The price checker
+
+The AI reads the list, but plain code checks every price before it reaches the Approve screen: pack maths,
+an extra or missing zero, a carton price read as one unit, a cost far outside what this supplier charged
+before, the same item at two prices, a price at or below cost, and text in the list that tries to give the
+AI orders. A held price can only be approved with a second, deliberate tap.
+
+`npm run eval:checker` plants 9 kinds of mistake in a price for each of the 53 products, plus 3 honest
+prices each:
+
+| | Result |
+|---|---|
+| Mistakes held back | **465 / 477 (97%)** |
+| Mistakes held or flagged | 476 / 477 |
+| Honest prices wrongly held | **0 / 159** |
+| A week of underpricing in the mistakes | about ₦3.2 million, of which the held lines cover about ₦3.2 million |
+
+Before the checker, every one of these could be approved with a single tap. The 12 it lets through are
+swapped digits small enough to look like a normal price change; it still flags 11 of them.
 
 Full results and the naira impact are in [docs/EVAL.md](docs/EVAL.md); the rules-only run is in
 [docs/EVAL-offline.md](docs/EVAL-offline.md). To check a deployed copy without handing over its key:

@@ -1,0 +1,43 @@
+{
+  "case": "whatsapp",
+  "image": "samples/whatsapp-price-list.png",
+  "message": "New price list from my supplier",
+  "model": "Gemini (gemini-4-hydrogen)",
+  "mode": "gemini",
+  "recorded_at": "2026-12-12T09:29:50.773Z",
+  "total_ms": 17770,
+  "text": "I've read Naheem Central's price list and sent 9 price proposals to your Approvals screen. Nothing has changed yet until you approve them there.\n\nWatch out for these risky ones:\n- Power Oil 45ml sachet: new cost is ₦200, so at ₦190 you're selling at a loss (-5.3%). Suggested price: ₦220.\n- Indomie Super Chicken 120g: new cost is ₦350, same as your current price of ₦350 (0% margin / loss). Suggested price: ₦370.\n- Peak Liquid Milk tin: cost jumped 5% to ₦729, leaving almost no margin at ₦730 (0.1%). Suggested price: ₦770.\n- Milo sachet (+5% to ₦175), IRS Spaghetti 500g (₦655), and Maggi Star (₦1,391) are also below target margin now.\n- Indomie Chicken 70g went up 7% (₦236) and Sugar is ₦2,114, though your current prices (₦250 and ₦2,500) still cover your target margins.\n\nNotes on matching & pack sizes:\n- Could not match: Titus sardine ctn (₦58,500) is not in your catalogue and didn't list a pack size.\n- Assumed pack sizes from your catalogue since the message only wrote \"ctn\": Indomie Super Chicken 120g (44), Power Oil 45ml (96), Milo sachet (210), and Maggi Star (23). Please confirm those if the supplier changed their carton count.",
+  "trace": [
+    {
+      "tool": "propose_price_updates",
+      "ok": true,
+      "ms": 7275,
+      "input": {
+        "supplier": "Naheem Central",
+        "source": "image",
+        "items": [
+          {"supplier_item": "Indomie 70g ctn x42 - 9,900", "pack_description": "ctn x42", "pack_price": 9900, "units_per_pack": 42, "unit_price": null, "matched_product_id": 1, "match_confidence": "high"},
+          {"supplier_item": "Indomie super chicken 120g ctn - 15,400", "pack_description": "ctn (assumed 44)", "pack_price": 15400, "units_per_pack": 44, "unit_price": null, "matched_product_id": 2, "match_confidence": "high"},
+          {"supplier_item": "Peak tin ctn(24) - 17,500", "pack_description": "ctn(24)", "pack_price": 17500, "units_per_pack": 24, "unit_price": null, "matched_product_id": 16, "match_confidence": "high"},
+          {"supplier_item": "Sugar ctn x35 - 74,000", "pack_description": "ctn x35", "pack_price": 74000, "units_per_pack": 35, "unit_price": null, "matched_product_id": 8, "match_confidence": "high"},
+          {"supplier_item": "Power oil 45ml ctn - 19,200", "pack_description": "ctn (assumed 96)", "pack_price": 19200, "units_per_pack": 96, "unit_price": null, "matched_product_id": 13, "match_confidence": "high"},
+          {"supplier_item": "IRS spaghetti ctn(20) - 13,100", "pack_description": "ctn(20)", "pack_price": 13100, "units_per_pack": 20, "unit_price": null, "matched_product_id": 4, "match_confidence": "high"},
+          {"supplier_item": "Milo sachet ctn - 36,750", "pack_description": "ctn (assumed 210)", "pack_price": 36750, "units_per_pack": 210, "unit_price": null, "matched_product_id": 18, "match_confidence": "high"},
+          {"supplier_item": "Maggi star ctn - 32,000", "pack_description": "ctn (assumed 23)", "pack_price": 32000, "units_per_pack": 23, "unit_price": null, "matched_product_id": 24, "match_confidence": "high"},
+          {"supplier_item": "Titus sardine ctn - 58,500", "pack_description": "ctn", "pack_price": 58500, "units_per_pack": null, "unit_price": null, "matched_product_id": null, "match_confidence": null}
+        ]
+      }
+    }
+  ],
+  "proposals": [
+    {"product_id": 1, "product_name": "Indomie Chicken 70g", "supplier_item": "Indomie 70g ctn x42 - 9,900", "pack_label": "ctn x42", "units_per_pack": 42, "pack_price": 9900, "new_unit_cost": 235.71, "old_unit_cost": 221, "old_sell": 250, "suggested_sell": 250, "flags": ["cost_up_7%", "no_change_needed"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 2, "product_name": "Indomie Super Chicken 120g", "supplier_item": "Indomie super chicken 120g ctn - 15,400", "pack_label": "ctn (assumed 44)", "units_per_pack": 44, "pack_price": 15400, "new_unit_cost": 350, "old_unit_cost": 332, "old_sell": 350, "suggested_sell": 370, "flags": ["cost_up_5%", "loss_at_current_price"], "check_verdict": "warn", "check_reasons": [{"code": "loss_now", "level": "warn", "text": "At your current price of ₦350 you would sell at a loss."}]},
+    {"product_id": 16, "product_name": "Peak Liquid Milk tin", "supplier_item": "Peak tin ctn(24) - 17,500", "pack_label": "ctn(24)", "units_per_pack": 24, "pack_price": 17500, "new_unit_cost": 729.17, "old_unit_cost": 697, "old_sell": 730, "suggested_sell": 770, "flags": ["cost_up_5%", "below_target_margin"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 8, "product_name": "Sugar", "supplier_item": "Sugar ctn x35 - 74,000", "pack_label": "ctn x35", "units_per_pack": 35, "pack_price": 74000, "new_unit_cost": 2114.29, "old_unit_cost": 2114, "old_sell": 2500, "suggested_sell": 2500, "flags": ["no_change_needed"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 13, "product_name": "Power Oil 45ml sachet", "supplier_item": "Power oil 45ml ctn - 19,200", "pack_label": "ctn (assumed 96)", "units_per_pack": 96, "pack_price": 19200, "new_unit_cost": 200, "old_unit_cost": 188, "old_sell": 190, "suggested_sell": 220, "flags": ["cost_up_6%", "loss_at_current_price"], "check_verdict": "warn", "check_reasons": [{"code": "loss_now", "level": "warn", "text": "At your current price of ₦190 you would sell at a loss."}]},
+    {"product_id": 4, "product_name": "IRS Spaghetti 500g", "supplier_item": "IRS spaghetti ctn(20) - 13,100", "pack_label": "ctn(20)", "units_per_pack": 20, "pack_price": 13100, "new_unit_cost": 655, "old_unit_cost": 653, "old_sell": 670, "suggested_sell": 680, "flags": ["below_target_margin"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 18, "product_name": "Milo sachet", "supplier_item": "Milo sachet ctn - 36,750", "pack_label": "ctn (assumed 210)", "units_per_pack": 210, "pack_price": 36750, "new_unit_cost": 175, "old_unit_cost": 167, "old_sell": 180, "suggested_sell": 190, "flags": ["cost_up_5%", "below_target_margin"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": 24, "product_name": "Maggi Star (pack)", "supplier_item": "Maggi star ctn - 32,000", "pack_label": "ctn (assumed 23)", "units_per_pack": 23, "pack_price": 32000, "new_unit_cost": 1391.3, "old_unit_cost": 1389, "old_sell": 1450, "suggested_sell": 1500, "flags": ["below_target_margin"], "check_verdict": "pass", "check_reasons": []},
+    {"product_id": null, "product_name": null, "supplier_item": "Titus sardine ctn - 58,500", "pack_label": "ctn", "units_per_pack": null, "pack_price": 58500, "new_unit_cost": 58500, "old_unit_cost": null, "old_sell": null, "suggested_sell": 68900, "flags": ["not_in_catalogue"], "match_note": "No pack size given; treated as a single-unit price", "check_verdict": "pass", "check_reasons": []}
+  ]
+}

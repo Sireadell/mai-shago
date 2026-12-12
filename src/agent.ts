@@ -49,7 +49,24 @@ function summarize(result: unknown): string {
 export async function chat(sessionId: string, text: string, image?: ImageInput): Promise<AgentReply> {
   const p = provider();
   if (p === "offline") return offlineReply(text, image);
-  if (p === "gemini") return chatGemini(sessionId, systemPrompt(), text, image);
+  if (p === "gemini") {
+    // Gemini's free tier has a small daily cap. When it runs out, keep the shop working with the
+    // rules-based reader instead of showing an error (photos need the model, so those wait).
+    const before = shop.listProposals("pending").length;
+    try {
+      return await chatGemini(sessionId, systemPrompt(), text, image);
+    } catch (e: any) {
+      const msg = String(e?.message ?? e);
+      if (!/\b429\b|quota|RESOURCE_EXHAUSTED/i.test(msg)) throw e;
+      if (shop.listProposals("pending").length !== before)
+        return { text: "I got part way through that before the AI's daily limit ran out. Check the Approvals screen for what I read.", trace: [], mode: "offline", proposals_created: 0 };
+      const r = offlineReply(text, image);
+      const note = image
+        ? "The AI's free daily limit has run out, so I can't read photos until it resets. Paste the price list as text and I'll read it now."
+        : "(The AI's free daily limit has run out, so I used the simple rules reader for this one.)\n\n";
+      return image ? { ...r, text: note } : { ...r, text: note + r.text };
+    }
+  }
 
   const history = sessions.get(sessionId) ?? [];
   const content: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];

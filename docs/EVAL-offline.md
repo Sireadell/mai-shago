@@ -1,8 +1,8 @@
 # Price-list reading eval
 
-Mode: **offline parser** · run 2026-12-11 23:41 UTC
+Mode: **offline parser** · run 2026-12-12 00:23 UTC
 
-**36/39 lines right (92.3%)**, 0 wrong product matches.
+**39/39 lines right (100.0%)**, 0 wrong product matches.
 
 A line is right when it is matched to the correct product and its unit cost is within 1.5%, or, for an item
 the shop doesn't stock, when it is left unmatched. Cases are in `test/eval-cases.ts`. The two image cases need a vision model and are skipped here.
@@ -17,7 +17,7 @@ the shop doesn't stock, when it is left unmatched. Cases are in `test/eval-cases
 | table | table with columns | 4/4 |  |
 | n-prefix | N and ₦ signs | 3/3 |  |
 | by-weight | sold by the kg from a bag | 2/2 |  |
-| hausa | Hausa message | 2/3 | missed Sukari |
-| was-now | old and new price on one line | 0/2 | missed Power oil; missed Peak |
+| hausa | Hausa message | 3/3 |  |
+| was-now | old and new price on one line | 2/2 |  |
 | brand-confusion | similar names | 3/3 |  |
 | toiletries | soap list | 4/4 |  |

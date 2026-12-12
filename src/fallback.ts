@@ -5,13 +5,15 @@ import { naira, pct } from "./pricing.js";
 import * as insights from "./insights.js";
 import type { AgentReply, ImageInput, TraceStep } from "./agent.js";
 
-const PACK_WORDS = /\b(ctn|carton|bag|bale|pack|pkt|dozen|doz|crate|case)\b/i;
+// kwali / katan = carton and buhu = bag in Hausa
+const PACK_WORDS = /\b(ctn|carton|bag|bale|pack|pkt|dozen|doz|crate|case|kwali|katan|buhu)\b/i;
 
 export function parsePriceText(text: string): shop.ExtractedItem[] {
   const out: shop.ExtractedItem[] = [];
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
+    // "was 17,280 now 18,000" / "from X to Y": keep only the new price
+    const line = raw.trim().replace(/\b(?:was|from|old)\s*(?:₦|n)?\s?[\d,.]+k?\s*(?:now|to|new)\b/gi, " ");
+    if (!line.trim()) continue;
     // price = last number in the line, allowing 11,200 / 11200 / 11.2k / N11,200
     const nums = [...line.matchAll(/(?:₦|n|ngn)?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(k)?\b/gi)];
     const last = nums.at(-1);
@@ -20,9 +22,10 @@ export function parsePriceText(text: string): shop.ExtractedItem[] {
     if (last[2]) price *= 1000;
     if (price < 50) continue;
     const before = line.slice(0, last.index).trim();
-    const unitsM = before.match(/(?:x\s?|\(|of\s|\/)(\d{1,3})\)?(?!\s?(?:g|kg|ml|cl|l)\b)/i) ?? before.match(/\b(\d{1,3})\s?(?:pcs|pieces|pc)\b/i);
+    const unitsM = before.match(/(?:x\s?|\(|of\s|\/)(\d{1,3})\)?(?!\s?(?:g|kg|ml|cl|l)\b)/i) ?? before.match(/\b(\d{1,3})\s?(?:pcs|pieces|pc)\b/i)
+      ?? before.match(/\b(?:ctn|carton|kwali|katan|crate|pack)\s+(\d{1,3})(?!\s?(?:g|kg|ml|cl|l)\b)\b/i);
     const units = unitsM ? parseInt(unitsM[1], 10) : null;
-    const name = before.replace(/(?:x\s?|\(|of\s|\/)\d{1,3}\)?/gi, " ").replace(/[-=:@#*•]+/g, " ").replace(/\s+/g, " ").trim();
+    const name = before.replace(/(?:x\s?|\(|of\s|\/)\d{1,3}\)?/gi, " ").replace(/\b(ctn|carton|kwali|katan|crate|pack)\s+\d{1,3}\b(?!\s?(?:g|kg|ml|cl|l)\b)/gi, "$1 ").replace(/[-=:@#*•]+/g, " ").replace(/\s+/g, " ").trim();
     if (!name || !/[a-z]/i.test(name)) continue;
     const isPack = units !== null || PACK_WORDS.test(before);
     out.push({

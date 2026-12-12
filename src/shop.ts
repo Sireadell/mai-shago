@@ -73,7 +73,7 @@ export function normalize(s: string): string[] {
     .replace(/[^a-z0-9.]+/g, " ")
     .split(" ")
     .map((t) => t.replace(/^\.+|\.+$/g, "").replace(/(ltr|litre|liter)$/, "l"))
-    .filter((t) => t.length > 0 && !["x", "of", "the", "and", "per", "pcs", "pc", "ctn", "carton", "bag", "pack", "pkt", "bale", "dozen", "doz", "n", "ngn"].includes(t));
+    .filter((t) => t.length > 0 && !["x", "of", "the", "and", "per", "pcs", "pc", "ctn", "carton", "bag", "pack", "pkt", "bale", "dozen", "doz", "n", "ngn", "kwali", "katan", "buhu", "mai", "na"].includes(t));
 }
 
 function productTokens(p: Product): Set<string> {

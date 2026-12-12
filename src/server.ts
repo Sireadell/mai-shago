@@ -7,6 +7,8 @@ import { chat, llmEnabled, resetSessions, type ImageInput } from "./agent.js";
 import { runTool } from "./tools.js";
 import * as insights from "./insights.js";
 import { provider, providerLabel } from "./llm.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { makeMcpServer } from "./mcp-server.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -76,6 +78,25 @@ app.post("/api/reset", wrap(() => {
   resetDb(); resetSessions();
   return { ok: true };
 }));
+
+// Hosted MCP endpoint (Streamable HTTP, stateless): other agents can use the shop tools at /mcp.
+// Same rule as everywhere else: the tools can propose prices, never approve them.
+app.post("/mcp", async (req, res) => {
+  try {
+    const server = makeMcpServer();
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    res.on("close", () => { transport.close(); server.close(); });
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  } catch (e: any) {
+    console.error(e);
+    if (!res.headersSent) res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal error" }, id: null });
+  }
+});
+const mcpNoGet = (_req: express.Request, res: express.Response) =>
+  res.status(405).json({ jsonrpc: "2.0", error: { code: -32000, message: "Use POST. This MCP server is stateless." }, id: null });
+app.get("/mcp", mcpNoGet);
+app.delete("/mcp", mcpNoGet);
 
 // On Vercel the app runs as a function, so it is exported instead of listening.
 if (!process.env.VERCEL) {

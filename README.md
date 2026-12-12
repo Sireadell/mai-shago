@@ -1,8 +1,33 @@
 # Mai Shago: an AI shopkeeper for Nigerian provision stores
 
-**Live demo:** https://mai-shago.vercel.app
+**Live demo:** https://mai-shago.vercel.app · **MCP:** `https://mai-shago.vercel.app/mcp` · **Video:** _link coming_
 
 **Agent Stack 48 · Human+Tech Week track**
+
+![Mai Shago](docs/cover.png)
+
+## Try it in 2 minutes (for judges)
+
+1. Open https://mai-shago.vercel.app on a phone or laptop. The top shows sales, profit and how many items
+   to reorder. Tap **Stock** for the **restock alerts**: Coke and Indomie 70g need ordering today; Milo
+   and Malt are selling faster than usual.
+2. In **Chat**, tap **Paste sample price list** (or **Sample WhatsApp screenshot**). It sends a real-style
+   price list from a Bauchi supplier.
+   Mai Shago reads it, works out each unit cost from the carton size, and spots that **Power Oil and
+   Indomie Super Chicken now sell at a loss or break-even**. A Titus sardine line is left alone because
+   the shop doesn't stock it.
+3. Open **Approve**. Each suggestion shows old and new cost, the suggested price, the margin and the
+   weekly profit change. Edit one, approve it, keep the old price on another. Nothing changed until you tapped.
+4. Back in Chat, ask "I get ₦150k, wetin I go buy?" or "Who sells Peak cheapest?".
+5. Agents: point any MCP client at `https://mai-shago.vercel.app/mcp` (Streamable HTTP). It gets the same
+   14 tools, and still can't approve a price.
+
+**Reset demo data** at the bottom of the **Log** tab puts everything back. The AI runs on Gemini's free tier (20 requests a
+day); when that runs out the app switches to its rules reader for typed lists and says so.
+
+**Numbers:** the AI read 39/39 lines of 12 typed test lists right, with 0 wrong product matches. On the sample
+list, Power Oil was losing ₦742 a week; approving all the suggestions adds about ₦9,950 a week. Details in
+[docs/EVAL.md](docs/EVAL.md).
 
 Naira prices move every week. A provision store owner gets a new price list from the wholesaler on
 WhatsApp, then reprices hundreds of items from memory, and the margin quietly disappears. Mai Shago
@@ -29,13 +54,13 @@ history is simulated, so the restock alerts have a month of sales to work from.
 | "I get ₦150k, wetin I go buy?" | A restock plan in whole cartons: items about to run out first, then the best profit per naira, never more than two weeks' stock |
 | "Who sells Peak cheapest?" | Every supplier's latest quote and how much the cost has risen |
 | "Today's brief" | Sales and profit vs yesterday, top earners, restock alerts, what waits for approval |
-| Claude Desktop or any MCP client | The same 14 tools, over MCP |
+| Claude Desktop or any MCP client | The same 14 tools, over MCP: hosted at `/mcp` or local over stdio |
 
 ## How it's built
 
 ```
  Owner's phone (web app)                  Other agents (Claude Desktop, Claude Code)
-     │ chat · photo · approve                     │ MCP (stdio)
+     │ chat · photo · approve                     │ MCP (Streamable HTTP at /mcp, or stdio)
      ▼                                            ▼
  Express API ─── POST /api/proposals/:id/decision   ← the only way a price changes
      │
@@ -80,7 +105,7 @@ The agent runs on whichever model key is set. Both use the same tools, prompt an
 
 | Provider | Set | Default model | Notes |
 |---|---|---|---|
-| Gemini (Google) | `GEMINI_API_KEY` | `gemini-4-hydrogen` (change with `GEMINI_MODEL`) | Has a free tier; reads photos. Google may use free-tier prompts to improve its products, so don't send real customer data on it. Free tier is rate limited; the app retries on 429. |
+| Gemini (Google) | `GEMINI_API_KEY` | `gemini-4-hydrogen` (change with `GEMINI_MODEL`) | Has a free tier; reads photos. Google may use free-tier prompts to improve its products, so don't send real customer data on it. Free tier is rate limited (5 a minute, 20 a day): the app retries a short limit, and when the daily limit runs out it answers typed lists and questions with the rules reader and says so. |
 | Claude (Anthropic) | `ANTHROPIC_API_KEY` | `claude-opus-5-5` at effort `medium` (`MODEL`, `EFFORT`) | Paid API. Server-side refusal fallback on; earlier turns sent back unchanged so it can reuse its reasoning. |
 | Offline | no key | rules only | Text price lists and the common questions; no photos. |
 
@@ -93,10 +118,15 @@ Hausa, "was/now" lines, look-alike brands, items not stocked, a WhatsApp screens
 paper list) through the same path the app uses, and grades every line: right product and unit cost
 within 1.5%, or correctly left unmatched.
 
-- Rules-only offline parser: **35/39 text lines (89.7%)**, 0 wrong matches. It misses Hausa words and
-  "was X now Y" lines. Results in [docs/EVAL-offline.md](docs/EVAL-offline.md).
-- With a model: run `npm run eval` with a key set, or point it at a deployed copy so the key stays on
-  the server: `EVAL_URL=https://your-app npm run eval`. Results go to `docs/EVAL.md`.
+| | Typed lists (39 lines) | Photos (16 lines) | Wrong matches |
+|---|---|---|---|
+| AI (Gemini, live demo) | **39/39** | not measured yet (free-tier daily limit) | 0 |
+| Rules only, before Hausa fix | 36/39 | 0/16 | 0 |
+| Rules only, after Hausa fix | 39/39 (tuned on these lists) | 0/16 | 0 |
+
+Full results and the naira impact are in [docs/EVAL.md](docs/EVAL.md); the rules-only run is in
+[docs/EVAL-offline.md](docs/EVAL-offline.md). To check a deployed copy without handing over its key:
+`EVAL_URL=https://your-app npm run eval`.
 
 ## Run it
 
@@ -116,7 +146,16 @@ npm run seed      # reload demo data
 npm run mcp       # MCP server on stdio
 ```
 
-Use it from Claude Desktop by adding to `claude_desktop_config.json`:
+The hosted MCP endpoint is `https://mai-shago.vercel.app/mcp` (Streamable HTTP, stateless, POST only).
+Quick check:
+
+```bash
+curl -s https://mai-shago.vercel.app/mcp -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Or run it locally from Claude Desktop by adding to `claude_desktop_config.json`:
 
 ```json
 { "mcpServers": { "mai-shago": { "command": "npx", "args": ["tsx", "/path/to/mai-shago/src/mcp.ts"] } } }
@@ -124,8 +163,9 @@ Use it from Claude Desktop by adding to `claude_desktop_config.json`:
 
 Settings: `PORT`, `DB_PATH`, `SHOP_NAME`, `LLM_PROVIDER`, `GEMINI_MODEL`, `MODEL`, `EFFORT`, `ALLOW_RESET=false` to lock the demo reset.
 
-The demo shop is "Assad Provisions, Bauchi": 43 real Nigerian products, 30 days of seeded sales
-(busier Fridays and Saturdays, a December rush on a few items) and three past supplier quotes. Sample images are in `test/fixtures/`.
+The demo shop is "Assad Provisions, Bauchi": 52 real items with the shop's real prices, 37 real supplier
+carton prices, and 30 days of simulated sales (busier Fridays and Saturdays, a December rush on a few
+items). Sample images are in `test/fixtures/` and `public/samples/`.
 
 ## Why it matters
 
@@ -159,7 +199,8 @@ src/shop.ts       products, sales, stock, matching, price proposals, approvals
 src/insights.ts   restock alerts, restock planner, supplier comparison, profit impact, daily brief
 src/pricing.ts    margin and naira rounding
 src/fallback.ts   offline mode
-src/mcp.ts        MCP server
+src/mcp-server.ts MCP server (shared tools, no approve tool)
+src/mcp.ts        MCP over stdio (the hosted one is /mcp in server.ts)
 src/server.ts     HTTP API
 public/           the phone web app
 test/             smoke tests, agent-loop test, eval cases and runner, sample images

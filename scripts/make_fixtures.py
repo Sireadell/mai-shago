@@ -3,7 +3,7 @@ Run: python3 scripts/make_fixtures.py  (needs Pillow)."""
 import random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-OUT = "test/fixtures"
+OUT = "test/fixtures"  # also copied to public/samples for the in-app "try a photo" buttons
 F = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 

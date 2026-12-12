@@ -69,14 +69,14 @@ steps = [("1  Forward", "Send the supplier's list: pasted text, a WhatsApp scree
          ("3  You decide", "See each new price, its margin and weekly profit change. Edit it, approve it or keep the old one.")]
 for i, (t, b) in enumerate(steps):
     card(s, 0.7 + i * 4.15, 2.1, 3.9, 3.2, t, [b], 22, 16)
-text(s, 0.7, 5.6, 12, 1, "Also: restock alerts before best sellers run out, “I get ₦150k, wetin I go buy?” restock plans, cheapest supplier, end-of-day brief.", 17, MUTED)
+text(s, 0.7, 5.6, 12, 1, "Every day: count at closing, get tomorrow\u2019s order on WhatsApp, and a morning brief. Also “I get ₦150k, wetin I go buy?” restock plans and the cheapest supplier.", 17, MUTED)
 
-# 3b restock alerts
-s = slide("Reorder best sellers before they run out.", "Restock alerts")
-card(s, 0.7, 2.0, 3.9, 3.3, "How fast it sells", ["Sales per day this week vs the 3 weeks before. 30% faster or more counts as selling fast."], 22, 16)
-card(s, 4.75, 2.0, 3.9, 3.3, "Days left vs delivery", ["Stock ÷ pace = days left. Alert when that won't cover the supplier's lead time plus a safety buffer."], 22, 16)
-card(s, 8.8, 2.0, 3.9, 3.3, "What to order", ["Whole cartons for 14 days, the cost, the last day to order, and one line saying why."], 22, 16)
-text(s, 0.7, 5.6, 12, 1, "Shown the moment the app opens, on the Stock screen and in the daily brief. Real Bauchi shop data: Milo sachets and Malt sell much faster than usual in December and get flagged days before a fixed reorder level would notice.", 17, MUTED)
+# 3b daily routine: close shop -> order -> morning brief
+s = slide("Two minutes at closing. Tomorrow's order, written.", "Every day")
+card(s, 0.7, 2.0, 3.9, 3.3, "1  Count at closing", ["Tap Close shop and count what's left of the 12 fastest sellers. Each box starts at what a usual day leaves, so most need one tap or none."], 22, 16)
+card(s, 4.75, 2.0, 3.9, 3.3, "2  Sales, counted", ["Shelf by the books minus the count = what sold. Code records it at today's price and fixes the stock. No typing every sale."], 22, 16)
+card(s, 8.8, 2.0, 3.9, 3.3, "3  WhatsApp order", ["Restock alerts become tomorrow's order, grouped by the cheapest supplier. One tap opens WhatsApp with the order written."], 22, 16)
+text(s, 0.7, 5.6, 12, 1, "Next morning the app opens on a brief: yesterday's sales and profit, last night's count, the order to send. Restock alerts compare this week's pace with the 3 weeks before and allow for the supplier's lead time, so Milo and Malt get flagged in the December rush days before a fixed reorder level would.", 16, MUTED)
 
 # 4 architecture
 s = slide("The model reads. Code counts. The owner decides.", "How it works")
@@ -142,7 +142,7 @@ footer(s, "Rivals as described on their own sites and a 2026 Nigerian app review
 
 # 9 roadmap
 s = slide("What's next.", "Roadmap")
-items = [("WhatsApp channel", "Talk to Mai Shago where the price lists already arrive (needs Meta business verification)."),
+items = [("WhatsApp channel", "Brief and orders sent as WhatsApp messages (needs Meta business verification)."),
          ("Voice notes", "Ask in Hausa or Pidgin by voice."),
          ("Market price feed", "Shops in one market share supplier prices, with consent."),
          ("Sales sync", "Point-of-sale and offline-first phone app."),

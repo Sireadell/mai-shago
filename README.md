@@ -24,9 +24,16 @@
    holds the bad price, so it can't reach your shelf with one tap.
 5. Back in Chat, ask "I get ₦150k, wetin I go buy?" or "Who sells Peak cheapest?". If the AI's free daily
    limit has run out, tap **▶ Recorded AI run** to watch a real Gemini run, clearly marked as a recording.
-6. In **Log**, tap **Check the log**, then **Pretend someone edited a record**. Every record is chained to
+6. **Close shop** (chip at the top of Chat, or the button on **Stock**): the end-of-day routine. Count
+   what's left of the 12 fastest sellers (each box starts at what a usual day would leave, so you only fix
+   the ones that are off) and save. Mai Shago works out what sold since the last count, records those sales
+   at today's price, and builds **tomorrow's order** grouped by the cheapest quoted supplier, with a
+   **Send on WhatsApp** button per supplier. Next morning the app opens on a **morning brief** with
+   yesterday's numbers and that order. Typing "sold 2 milo sachet" in Chat also records a sale, by plain
+   code, without using the AI.
+7. In **Log**, tap **Check the log**, then **Pretend someone edited a record**. Every record is chained to
    the one before it, so an edit is caught at the exact record.
-7. Agents: point any MCP client at `https://mai-shago.vercel.app/mcp` (Streamable HTTP). It gets the same
+8. Agents: point any MCP client at `https://mai-shago.vercel.app/mcp` (Streamable HTTP). It gets the same
    14 tools, and still can't approve a price.
 
 **Reset demo data** at the bottom of the **Log** tab puts everything back. The AI runs on Gemini's free tier (20 requests a
@@ -58,6 +65,9 @@ history is simulated, so the restock alerts have a month of sales to work from.
 | — | Flags lines that need a human: now selling at a loss, cost jumped over 15%, pack size looks wrong, item not stocked |
 | Approvals screen | Owner edits a price if they want, sees the new margin and weekly profit change live, and approves or keeps the old price |
 | Opening the app (no question needed) | **Restock alerts**: items that will run out before the supplier can deliver, and fast sellers that still look fine but are selling faster than usual, with how many cartons to order and by when |
+| **Close shop** at closing time: a 2-minute count of the fast sellers | Records what sold since the last count (shelf by the books minus the count) at today's price, fixes the stock, and builds tomorrow's order, one WhatsApp message per supplier, opened ready to send |
+| Opening the app on a new day | **Morning brief**: yesterday's sales and profit, what last night's count showed, and the order to send |
+| "sold 2 milo sachet, 3 indomie chicken" | Records the sales by plain code, no AI needed; asks which one when a name fits two products ("indomie": 70g or 120g?) |
 | "Profit on Indomie this week?" | Revenue, cost, profit and margin for any product and period, in Lagos time |
 | "I get ₦150k, wetin I go buy?" | A restock plan in whole cartons: items about to run out first, then the best profit per naira, never more than two weeks' stock |
 | "Who sells Peak cheapest?" | Every supplier's latest quote and how much the cost has risen |
@@ -213,7 +223,9 @@ items). Sample images are in `test/fixtures/` and `public/samples/`.
 
 ## Roadmap
 
-1. WhatsApp Business channel (needs Meta business verification), including restock alerts as a morning message.
+1. WhatsApp Business channel (needs Meta business verification): the morning brief and close-shop reminder
+   sent as WhatsApp messages, and orders sent straight to each supplier's number. Today the app opens WhatsApp
+   with the order written and the owner picks the chat and presses send.
 2. Learn each supplier's real lead time from delivery dates.
 3. Voice notes in Hausa and Pidgin.
 4. Shared supplier price feed across shops in a market, with consent.

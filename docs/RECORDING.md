@@ -1,10 +1,11 @@
-# Recording checklist (one take, about 4½ minutes, keep it under 5)
+# Recording checklist (one take, about 4¾ minutes, keep it under 5)
 
 ## Before you press record
 - Record after 9 AM Lagos. The free Gemini plan allows 20 AI requests a day and resets then.
-  Each AI chat uses 2 to 3 of them, so the video's 3 AI chats plus one retake fit. Don't rehearse the AI chats.
+  Each AI chat uses 2 to 3 of them, so the video's 2 AI chats plus one retake fit. Close shop uses no AI. Don't rehearse the AI chats.
 - Open https://mai-shago.vercel.app in a phone-sized window (about 400 × 850) or on your phone.
 - Log tab → "Reset demo data" at the bottom, so Approvals starts empty.
+- The morning brief shows once a day. If it already showed while you were testing, that's fine: tap the "Morning brief" chip if you want it in the video.
 - Have slide 2 and the last slides (docs/slides.pdf) open in another window.
 - Turn off notifications. Use a quiet room.
 
@@ -16,9 +17,10 @@
 | 1:20–2:00 | Approvals | Type PIN 1234. Edit one price, Approve it. Tap "Keep" on another. | Every change waits for me, behind my PIN. The agent can't change a price, and nothing goes below cost. |
 | 2:00–2:25 | Approvals | Open "Try to sneak a bad price", tap "Missing zero", then "Hidden instruction". | Even if the AI misreads a digit, or the list tries to give it orders, plain code holds the price. |
 | 2:25–3:00 | Stock | Reload. Show alert cards. Change supplier lead time 2 → 5 days. | Indomie and Coke run out tomorrow. Milo, Malt and Peak sachets sell faster in the December rush. Slower supplier, more alerts. |
-| 3:00–3:30 | Chat | Type "How much I gain for Indomie this week?" then "I get 150k, wetin I go buy?". Tap "Cheapest supplier". | It answers in Pidgin from my sales, plans whole cartons with ₦150,000. |
-| 3:30–3:50 | Log | Tap "Check the log", then "Pretend someone edited a record". | Every action is recorded and chained, so nobody can quietly change the history. The same tools work for any AI agent at mai-shago.vercel.app/mcp. |
-| 3:50–4:35 | Slides | Market, money, competitors, accuracy (39/39 typed, 16/16 photos, checker holds 97% of planted mistakes), roadmap. | Built for how shops already work: WhatsApp, a cheap phone, Pidgin and Hausa. |
+| 3:00–3:30 | Chat | Type "I get 150k, wetin I go buy?". Tap "Cheapest supplier". | It answers in Pidgin, plans whole cartons with ₦150,000, and knows which supplier is cheapest. |
+| 3:30–4:00 | Chat | Tap "Close shop: count and order". Change two counts with − and +. Save. Tap "Send on WhatsApp" on one supplier (show WhatsApp opening with the message, then come back). | This is my end-of-day routine. Two minutes counting the fast sellers, and Mai Shago records the day's sales and writes tomorrow's order for each supplier. Tomorrow morning it opens on that order. |
+| 4:00–4:15 | Log | Tap "Check the log", then "Pretend someone edited a record". | Every action is recorded and chained, so nobody can quietly change the history. The same tools work for any AI agent at mai-shago.vercel.app/mcp. |
+| 4:15–4:55 | Slides | Market, money, competitors, accuracy (39/39 typed, 16/16 photos, checker holds 97% of planted mistakes), roadmap. | Built for how shops already work: WhatsApp, a cheap phone, Pidgin and Hausa. |
 
 ## If something goes wrong
 - A reply starting "(The AI's free daily limit has run out…" means today's 20 requests are used. Tap "▶ Recorded AI run: WhatsApp screenshot" instead and say it's a recording of a real run; it shows the same reading and warnings.

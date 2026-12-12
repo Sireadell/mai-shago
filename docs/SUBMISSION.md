@@ -2,9 +2,9 @@
 
 **Title:** Mai Shago: the AI shopkeeper that reprices your store, you approve
 
-**Short description (one line):** Forward your supplier's WhatsApp price list; Mai Shago works out safe
-selling prices, warns you to reorder best sellers before they run out, and tracks stock and profit, while the
-shop owner approves every change.
+**Short description (one line):** Forward your supplier's WhatsApp price list and Mai Shago works out safe
+selling prices; count your fast sellers at closing and it records the day's sales and writes tomorrow's order for
+each supplier on WhatsApp. The shop owner approves every price change.
 
 **Track:** Human+Tech Week special track (Future of Work & Human Agency; Human+AI Collaboration & Trust)
 
@@ -52,6 +52,15 @@ to order, how many cartons, what it costs and the last day to order. In the Dece
 and Peak sachets selling much faster than usual days before a fixed reorder level would. The demo uses a real Bauchi
 store's items and prices.
 
+It also fits the end of the day. Typing every sale is too much work for a busy shop, so at closing the owner
+taps Close shop and counts what's left of the 12 fastest sellers, about two minutes. Each box starts at what a
+usual day would leave, so most need one tap or none. What sold since the last count is the shelf by the books
+minus the count; plain code records those sales at today's price, fixes the stock, and builds tomorrow's order
+from the restock alerts, grouped by the cheapest supplier on record. Each supplier gets a "Send on WhatsApp"
+button that opens WhatsApp with the order written; the owner picks the chat and presses send. The next morning
+the app opens on a brief with yesterday's numbers and that order. A typed "sold 2 milo sachet" is recorded by
+plain code too, without spending AI quota, and when a name fits two products it asks which one.
+
 The same agent answers questions about the shop: profit on a product this week, what to restock,
 which items tie up cash, which supplier is cheapest, how much a cost has risen. "I get ₦150k, wetin I go
 buy?" gets a restock plan in whole cartons that covers the alerted items first. All 14 tools are also
@@ -73,7 +82,7 @@ watch the agent work even when the free tier's daily limit has run out.
 
 ---
 
-# Demo video script (about 4½ minutes)
+# Demo video script (about 4¾ minutes)
 
 One-take checklist with timings: docs/RECORDING.md
 
@@ -99,14 +108,16 @@ margin, and how much more profit it makes a week at today's sales." Edit one pri
 Milo, Malt and Peak sachets are selling much faster than usual in the December rush, so order by Monday." Open Stock, show
 the alert cards, change supplier lead time from 2 to 5 days. "If my supplier is slower, more items come up."
 
-**2:40–3:20 Ask the shop.** Back in Chat, type: "How much I gain for Indomie this week?" then
-"I get 150k, wetin I go buy?"
-"It answers in Pidgin, from my real sales. And with ₦150,000 it plans whole cartons, items about to run out
-first, and tells me the expected profit." Tap "Cheapest supplier".
+**2:40–3:05 Ask the shop.** Back in Chat, type "I get 150k, wetin I go buy?"
+"It answers in Pidgin, plans whole cartons, items about to run out first, and tells me the expected profit." Tap "Cheapest supplier".
 
-**3:20–3:45 Trust and openness.** Open Log. "Everything is recorded: what the agent did and what I decided."
+**3:05–3:35 Close shop.** Tap "Close shop: count and order". Change two counts, save. Tap "Send on WhatsApp" on one supplier.
+"At closing I count my fast sellers. Two minutes. Mai Shago records the day's sales from my count and writes
+tomorrow's order for each supplier, ready to send on WhatsApp. Tomorrow morning it opens on that order."
+
+**3:35–4:00 Trust and openness.** Open Log. "Everything is recorded: what the agent did and what I decided."
 Show Claude Desktop calling the MCP tools (or a terminal running `npm run mcp` with a client).
 "The same tools work for any AI agent through MCP."
 
-**3:45–4:30 Slides.** Market, how it makes money, competitors, accuracy results, roadmap.
+**4:00–4:45 Slides.** Market, how it makes money, competitors, accuracy results, roadmap.
 "It's built for how shops already work: WhatsApp, a cheap phone, Pidgin and Hausa."

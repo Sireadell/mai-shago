@@ -98,16 +98,17 @@ footer(s, "TypeScript · Express · better-sqlite3 · Gemini API · Anthropic SD
 # 5 human in control
 s = slide("The human stays in charge, by design.", "Human + AI trust")
 card(s, 0.7, 2.0, 5.9, 2.0, "No approve tool exists", ["The agent and MCP clients can only propose. A test fails the build if a price-changing tool is ever added."], 20, 15)
-card(s, 6.75, 2.0, 5.9, 2.0, "It says when to look closer", ["Selling at a loss now · cost up over 15% · odd pack size · item not stocked · low-confidence match."], 20, 15)
+card(s, 6.75, 2.0, 5.9, 2.0, "A price checker the AI can't skip", ["Plain code holds a missing zero, a carton read as one unit, one item at two prices or orders hidden in the list. Held 465 of 477 planted mistakes, 0 of 159 honest prices."], 20, 15)
 card(s, 0.7, 4.25, 5.9, 2.0, "Every number comes from code", ["The model never does the maths in its head. Margins, rounding and restock plans are deterministic and testable."], 20, 15)
-card(s, 6.75, 4.25, 5.9, 2.0, "Everything is logged", ["Each sale, delivery, price list and decision is recorded with who did it: owner, agent or system."], 20, 15)
+card(s, 6.75, 4.25, 5.9, 2.0, "A log nobody can quietly edit", ["Every sale, price list and decision, with who did it. Each record is chained to the one before it by a SHA-256 hash, so an edit is caught."], 20, 15)
 
 # 6 accuracy
 s = slide("Measured, not guessed.", "Evaluation")
-card(s, 0.7, 2.0, 5.9, 3.0, "14-case price-list test set", ["Clean lists, emoji WhatsApp messages, “18.4k” prices, per-piece prices, tables, Pidgin, Hausa, “was/now” lines, look-alike brands, items not stocked, a screenshot and a paper photo."], 20, 15)
-card(s, 6.75, 2.0, 2.85, 3.0, "89.7%", ["lines right with rules only (35/39), 0 wrong matches"], 34, 14)
-card(s, 9.75, 2.0, 2.9, 3.0, "With Gemini", ["same 14 cases, photos included, run on the live demo. Results: docs/EVAL.md"], 28, 14)
-text(s, 0.7, 5.3, 12, 1, "A line counts as right only when it matches the right product and the unit cost is within 1.5%, or an unknown item is correctly left unmatched. Run it yourself: npm run eval.", 16, MUTED)
+card(s, 0.7, 2.0, 3.6, 3.2, "14 test price lists", ["Emoji WhatsApp messages, “18.4k” prices, per-piece prices, tables, Pidgin, Hausa, “was/now” lines, look-alike brands, items not stocked, a screenshot and a handwritten list."], 20, 14)
+card(s, 4.45, 2.0, 2.65, 3.2, "39/39", ["typed lines read right by Gemini on the live demo, 0 wrong product matches"], 34, 14)
+card(s, 7.2, 2.0, 2.65, 3.2, "16/16", ["lines read right from a WhatsApp screenshot and a photo of paper. Rules alone read 0."], 34, 14)
+card(s, 9.95, 2.0, 2.65, 3.2, "97%", ["of 477 planted price mistakes held by the checker, with 0 of 159 honest prices held"], 34, 14, line=GOLD)
+text(s, 0.7, 5.45, 12, 1, "A line counts as right only when it matches the right product and the unit cost is within 1.5%, or an unknown item is left unmatched. Run them yourself: npm run eval and npm run eval:checker.", 16, MUTED)
 
 # 7 market & money
 s = slide("A big market and a simple way to pay.", "Business value")
@@ -123,7 +124,7 @@ rows = [("", "Reads supplier lists", "Margin maths", "Approval + log", "Pidgin /
         ("Spreadsheet", "No", "If set up", "No log", "No"),
         ("Bookkeeping / POS apps", "No", "Some", "Varies", "Rarely"),
         ("General AI chatbots", "Yes", "Model guesses", "No", "Partly"),
-        ("Mai Shago", "Yes, text and photos", "Code, tested", "Enforced, logged", "Yes")]
+        ("Mai Shago", "Yes, text and photos", "Code, checked", "Enforced, tamper-proof", "Yes")]
 tbl = s.shapes.add_table(len(rows), 5, Inches(0.7), Inches(2.0), Inches(11.9), Inches(4.0)).table
 for r, row in enumerate(rows):
     for c, v in enumerate(row):
@@ -152,6 +153,6 @@ for i, (t, b) in enumerate(items):
 s = prs.slides.add_slide(BLANK); bg(s)
 text(s, 0.9, 2.2, 11.5, 1.2, "Mai Shago", 60, WHITE, True)
 text(s, 0.9, 3.4, 11, 1, "The agent does the reading and the maths. The shop owner makes the call.", 24, GOLD)
-text(s, 0.9, 4.8, 11, 1.2, ["Live demo: [link]", "Code: [GitHub link]"], 18, MUTED)
+text(s, 0.9, 4.8, 11, 1.2, ["Live demo: mai-shago.vercel.app", "Code: github.com/Sireadell/mai-shago"], 18, MUTED)
 
 prs.save("docs/slides.pptx"); print("saved")

@@ -122,7 +122,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "restock_alerts",
-    description: "What to reorder now, before it runs out. Compares each item's sales over the last 7 days with the week before, works out how many days of stock are left, and flags items that won't last the supplier's lead time plus a safety buffer. Items selling clearly faster than last week are flagged earlier. Each alert has urgency (order_today, selling_fast, order_soon), days left, the date to order by, a suggested order in supplier packs, its cost, and a one-line reason. Use for 'what should I restock?', 'what's selling fast?', or proactively in a daily summary.",
+    description: "What to reorder now, before it runs out. Compares each item's sales per day over the last 7 days with the 3 weeks before, works out how many days of stock are left, and flags items that won't last the supplier's lead time plus a safety buffer. Items selling clearly faster than usual are flagged earlier. Each alert has urgency (order_today, selling_fast, order_soon), days left, the date to order by, a suggested order in supplier packs, its cost, and a one-line reason. Use for 'what should I restock?', 'what's selling fast?', or proactively in a daily summary.",
     input_schema: {
       type: "object",
       properties: { lead_time_days: { type: ["integer", "null"], description: "Days from ordering to stock on the shelf. Null uses the shop's saved setting." } },

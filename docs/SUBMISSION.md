@@ -12,11 +12,17 @@ shop owner approves every change.
 
 **Long description:**
 
-Nigeria has about 39.7 million micro, small and medium businesses, almost all of them micro
-(NBS/SMEDAN 2020 survey). Many are provision stores that buy from wholesalers and sell by the piece. Food
+Nigeria has about 38.4 million micro businesses, and a third of them (33.3%, about 12.8 million) are in
+wholesale and retail trade (NBS/SMEDAN MSME survey, 2021 report). Many are provision stores that buy from wholesalers and sell by the piece. Food
 inflation was 19.13% year on year in October 2026 (NBS), so wholesalers send new price lists every few
 weeks, usually as a WhatsApp message or a photo. Owners reprice from memory, and items quietly end up
 selling at a loss.
+
+What shops use today: a notebook and memory; bookkeeping and online-store apps such as Kippa and Bumpa,
+which record sales; and ordering apps such as Omnibiz, which sells from its own catalogue. None of them reads
+the price list a supplier sends on WhatsApp and turns it into checked shop prices. If 1% of the 12.8 million
+trade businesses paid the proposed ₦3,000 a month, that is about ₦4.6 billion a year; a first-year goal of 500
+paying shops in Bauchi and Jos is about ₦18 million. Price and take-up are assumptions to test with owners.
 
 Mai Shago ("shopkeeper" in Hausa) is a tool-use agent that runs on Gemini's free tier, with Claude as a drop-in
 alternative, so a shop pays nothing for the AI to start. The owner forwards the price list as text,
@@ -39,8 +45,8 @@ by a SHA-256 hash, so an edit to any past record is caught at that record; the d
 Mai Shago also watches how fast each item sells. It compares this week's pace with the three weeks before,
 works out how many days of stock are left, and allows for the supplier's lead time. When a best seller will
 run out before a new delivery could arrive, the owner gets a restock alert as soon as they open the app: what
-to order, how many cartons, what it costs and the last day to order. In the December rush it catches Milo and
-Malt selling much faster than usual days before a fixed reorder level would. The demo uses a real Bauchi
+to order, how many cartons, what it costs and the last day to order. In the December rush it catches Milo, Malt
+and Peak sachets selling much faster than usual days before a fixed reorder level would. The demo uses a real Bauchi
 store's items and prices.
 
 The same agent answers questions about the shop: profit on a product this week, what to restock,
@@ -52,7 +58,8 @@ an MCP server, so Claude Desktop or any other agent can work with the shop.
 
 Phone web app → Express API → agent loop on Gemini (free tier, tool use + vision; Claude selectable by
 env) → 14 shared tools → deterministic pricing, restock-alert and planning code → SQLite (products, sales, restocks,
-supplier quotes, price proposals, audit log). The same tools are exposed over MCP (stdio). Price changes
+supplier quotes, price proposals, audit log; on Vercel it is saved to a private Blob file after each change, so the
+shared demo keeps approvals across reloads). The same tools are exposed over MCP: hosted at /mcp (Streamable HTTP) and locally over stdio. Price changes
 are proposals; the only route that applies one is the owner's approval endpoint. An offline rules-only
 mode keeps the app working with no API key. Tested with unit checks, fake-API loop tests for Gemini and
 Claude, a 14-case price-list accuracy eval (39/39 typed lines, 16/16 photo lines), and a 477-mistake
@@ -86,7 +93,7 @@ margin, and how much more profit it makes a week at today's sales." Edit one pri
 
 **2:00–2:40 Restock alerts.** Reload the app.
 "When I open it in the morning, it tells me what to reorder. Indomie and Coke run out tomorrow, so order today.
-Milo and Malt are selling much faster than usual in the December rush, so order by Monday." Open Stock, show
+Milo, Malt and Peak sachets are selling much faster than usual in the December rush, so order by Monday." Open Stock, show
 the alert cards, change supplier lead time from 2 to 5 days. "If my supplier is slower, more items come up."
 
 **2:40–3:20 Ask the shop.** Back in Chat, type: "How much I gain for Indomie this week?" then

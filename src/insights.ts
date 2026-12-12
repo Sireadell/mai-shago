@@ -120,7 +120,7 @@ export function restockAlerts(opts: { leadTimeDays?: number; coverDays?: number 
     const r7 = (recent.get(p.id) ?? 0) / 7;
     const p7 = (prior.get(p.id) ?? 0) / 21;
     if (r7 === 0 && p7 === 0) return [];
-    const trend = p7 > 0 ? r7 / p7 : r7 > 0 ? 2 : 1; // 1.5 = selling 50% faster than the week before
+    const trend = p7 > 0 ? r7 / p7 : r7 > 0 ? 2 : 1; // 1.5 = selling 50% faster than the 3 weeks before
     const speeding = trend >= 1.3 && r7 >= 0.5;
     // plan on the faster of the two weeks when demand is rising, the 14-day average otherwise
     const rate = speeding ? r7 : (r7 + p7 * 3) / 4; // speeding: plan on this week's pace; else the 4-week average

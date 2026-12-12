@@ -10,6 +10,14 @@ const DB_PATH = process.env.DB_PATH
 
 let db: Database.Database | null = null;
 
+export function dbPath() { return DB_PATH; }
+
+/** Close the open database, let `swap` replace the file, and open it again on next use. */
+export function reloadDb(swap: () => void) {
+  if (db) { db.close(); db = null; }
+  swap();
+}
+
 export function getDb(): Database.Database {
   if (db) return db;
   if (DB_PATH !== ":memory:") fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });

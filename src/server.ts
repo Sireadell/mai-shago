@@ -12,6 +12,7 @@ import * as insights from "./insights.js";
 import { provider, providerLabel } from "./llm.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { makeMcpServer } from "./mcp-server.js";
+import { persistOn, save, sync } from "./persist.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -20,13 +21,23 @@ app.use(express.static(path.join(here, "..", "public")));
 
 getDb();
 
+// On Vercel, load the newest saved shop before any API or MCP call (see persist.ts).
+app.use(async (req, _res, next) => {
+  if (req.path.startsWith("/api") || req.path.startsWith("/mcp")) await sync();
+  next();
+});
+
 const wrap = (fn: (req: express.Request, res: express.Response) => unknown) =>
   async (req: express.Request, res: express.Response) => {
-    try { const out = await fn(req, res); if (!res.headersSent) res.json(out); }
+    try {
+      const out = await fn(req, res);
+      if (req.method !== "GET") await save();
+      if (!res.headersSent) res.json(out);
+    }
     catch (e: any) { console.error(e); res.status(400).json({ error: e?.message ?? String(e), ...(e?.needs_override ? { needs_override: true } : {}) }); }
   };
 
-app.get("/api/health", wrap(() => ({ ok: true, llm: provider(), model: providerLabel() })));
+app.get("/api/health", wrap(() => ({ ok: true, llm: provider(), model: providerLabel(), saved_across_reloads: persistOn() })));
 app.get("/api/overview", wrap(() => {
   const today = shop.salesSummary("today");
   const week = shop.salesSummary("this_week");
@@ -152,6 +163,7 @@ app.post("/mcp", async (req, res) => {
     res.on("close", () => { transport.close(); server.close(); });
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
+    await save();
   } catch (e: any) {
     console.error(e);
     if (!res.headersSent) res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal error" }, id: null });

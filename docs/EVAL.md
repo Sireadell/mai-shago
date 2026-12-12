@@ -66,7 +66,7 @@ each of the 53 products and makes 3 honest prices (cost ±12%) and 9 kinds of mi
 | Honest prices | 0/159 held | 33/159 got a note |
 
 "A week of underpricing" for a mistake is (right price − wrong price) × the item's weekly sales. Across all
-the mistakes it comes to about ₦3.2 million, and nearly all of it is in lines the checker holds. Before the
+the mistakes, at the demo's simulated sales, it comes to about ₦3.2 million, and nearly all of it is in lines the checker holds. Before the
 checker, the only warning was a "check pack size" badge (356 of 477 mistakes), and any of them could be
 approved with one tap. Results are written to `docs/checker-eval.json`.
 

@@ -9,8 +9,8 @@
 ## Try it in 2 minutes (for judges)
 
 1. Open https://mai-shago.vercel.app on a phone or laptop. The top shows sales, profit and how many items
-   to reorder. Tap **Stock** for the **restock alerts**: Coke and Indomie 70g need ordering today; Milo
-   and Malt are selling faster than usual.
+   to reorder. Tap **Stock** for the **restock alerts**: Coke and Indomie 70g need ordering today; Milo,
+   Malt and Peak sachets are selling faster than usual.
 2. In **Chat**, tap **Paste sample price list** (or **Sample WhatsApp screenshot**). It sends a real-style
    price list from a Bauchi supplier.
    Mai Shago reads it, works out each unit cost from the carton size, and spots that **Power Oil and
@@ -33,8 +33,8 @@ day); when that runs out the app switches to its rules reader for typed lists an
 
 **Numbers:** the AI read 39/39 lines of 12 typed test lists and 16/16 lines of the two photos right, with 0
 wrong product matches. The price checker held 465 of 477 planted mistakes (97%) and wrongly held 0 of 159
-honest prices. On the sample list, Power Oil was losing ₦742 a week; approving all the suggestions adds about
-₦9,950 a week. Details in [docs/EVAL.md](docs/EVAL.md).
+honest prices. On the sample list, at the demo's simulated sales, Power Oil was losing ₦742 a week; approving all
+the suggestions adds about ₦9,950 a week. Details in [docs/EVAL.md](docs/EVAL.md).
 
 Naira prices move every week. A provision store owner gets a new price list from the wholesaler on
 WhatsApp, then reprices hundreds of items from memory, and the margin quietly disappears. Mai Shago
@@ -75,6 +75,8 @@ history is simulated, so the restock alerts have a month of sales to work from.
      │
  14 shop tools ── pricing engine (plain code) ── SQLite: products, sales, restocks,
                                                   supplier quotes, proposals, audit log
+                                                  (on Vercel, saved to a private Blob file after
+                                                   each change, so approvals survive a reload)
  Offline mode (rules only) when no API key is set
 ```
 
@@ -146,7 +148,7 @@ prices each:
 | Mistakes held back | **465 / 477 (97%)** |
 | Mistakes held or flagged | 476 / 477 |
 | Honest prices wrongly held | **0 / 159** |
-| A week of underpricing in the mistakes | about ₦3.2 million, of which the held lines cover about ₦3.2 million |
+| A week of underpricing in the mistakes (simulated sales) | about ₦3.2 million, of which the held lines cover about ₦3.2 million |
 
 Before the checker, every one of these could be approved with a single tap. The 12 it lets through are
 swapped digits small enough to look like a normal price change; it still flags 11 of them.

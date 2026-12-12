@@ -123,3 +123,4 @@ button.approve.anyway { background: transparent; color: #e57368; border: 1px sol
 .msg.note { font-size: 12px; opacity: .85; border: 1px dashed var(--gold); }
 .replay-list { margin-top: 8px; border-top: 1px solid #262626; padding-top: 6px; }
 .replay-list .bad { color: #e57368; }
+.stat .sim { font-style: normal; font-size: 10px; letter-spacing: .02em; color: var(--muted, #a8a296); border: 1px solid currentColor; border-radius: 6px; padding: 0 4px; margin-left: 4px; opacity: .8; }

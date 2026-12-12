@@ -154,7 +154,11 @@ async function send(text) {
     t.remove(); bubble("bot", "Sorry, something went wrong: " + esc(err.message));
   } finally {
     $("#send").disabled = false;
-    // ---------- close shop ----------
+    loadOverview();
+  }
+}
+
+// ---------- close shop ----------
 // At closing the owner counts what's left of the fast movers. What sold = shelf by the books − the count,
 // so a two-minute count replaces typing every sale. Then tomorrow's order goes to each supplier on WhatsApp.
 const closeDlg = $("#closeDlg");
@@ -231,10 +235,6 @@ async function morningBrief(force) {
     d.appendChild(o);
     return true;
   } catch { return false; }
-}
-
-loadOverview();
-  }
 }
 
 // ---------- replay of a recorded AI run ----------

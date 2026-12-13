@@ -24,6 +24,10 @@
    holds the bad price, so it can't reach your shelf with one tap.
 5. Back in Chat, ask "I get ₦150k, wetin I go buy?" or "Who sells Peak cheapest?". If the AI's free daily
    limit has run out, tap **▶ Recorded AI run** to watch a real Gemini run, clearly marked as a recording.
+   The two sample photos get 3 live AI reads a day; after that (or if the AI fails) the app replays the AI's
+   saved reading of that same photo through the real price tools and checker, and says so in the reply. Your
+   own photos always go to the live AI. Tap **Hausa** at the top to switch the buttons and headings to Hausa;
+   the AI then replies in Hausa too.
 6. **Close shop** (chip at the top of Chat, or the button on **Stock**): the end-of-day routine. Count
    what's left of the 12 fastest sellers (each box starts at what the books say; tap − for what sold, and
    a box left alone records no sale) and save. Mai Shago works out what sold since the last count, records those sales

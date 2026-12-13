@@ -2,6 +2,27 @@ const $ = (s) => document.querySelector(s);
 const naira = (n) => (n == null ? "–" : "₦" + Math.round(n).toLocaleString("en-NG"));
 const pct = (n) => (n == null ? "–" : (n * 100).toFixed(1) + "%");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Hausa switch: labels in index.html carry data-ha (and data-ha-ph for placeholders); English is kept in data-en.
+let LANG = localStorage.ms_lang === "ha" ? "ha" : "en";
+const tr = (en, ha) => (LANG === "ha" ? ha : en);
+const WELCOME = {
+  en: "Sannu! I'm Mai Shago, your shop assistant. Send me your supplier's new price list (paste it or snap a photo) and I'll suggest selling prices that keep your margin. You approve every change.\n\nYou can also ask things like “what's my profit on Indomie this week?”",
+  ha: "Sannu! Ni ne Mai Shago, mataimakin shagonka. Aiko mini sabon jerin farashin mai kawo maka kaya (liƙa shi ko ɗauki hoto), zan ba da shawarar farashin sayarwa da zai kiyaye ribarka. Kai ne kake amincewa da kowane canji.\n\nKana iya tambaya kamar “nawa ne ribata a kan Indomie a makon nan?”",
+};
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-ha]").forEach((el) => {
+    if (el.dataset.en === undefined) el.dataset.en = el.textContent;
+    el.textContent = LANG === "ha" ? el.dataset.ha : el.dataset.en;
+  });
+  document.querySelectorAll("[data-ha-ph]").forEach((el) => {
+    if (el.dataset.enPh === undefined) el.dataset.enPh = el.placeholder;
+    el.placeholder = LANG === "ha" ? el.dataset.haPh : el.dataset.enPh;
+  });
+  $("#langBtn").textContent = LANG === "ha" ? "English" : "Hausa";
+  const w = document.getElementById("welcome");
+  if (w) w.textContent = WELCOME[LANG];
+}
 const sessionId = localStorage.ms_session ?? (localStorage.ms_session = Math.random().toString(36).slice(2));
 
 const SAMPLE = `Naheem Central 🙏 New prices today
@@ -66,7 +87,15 @@ const TOOL_LABEL = {
   price_check: "worked out a price", recent_activity: "read the log",
   plan_restock: "planned a restock", restock_alerts: "checked what to reorder", supplier_prices: "compared suppliers", daily_brief: "pulled the day's numbers",
 };
-bubble("bot", "Sannu! I'm Mai Shago, your shop assistant. Send me your supplier's new price list (paste it or snap a photo) and I'll suggest selling prices that keep your margin. You approve every change.\n\nYou can also ask things like “what's my profit on Indomie this week?”");
+bubble("bot", esc(WELCOME[LANG])).id = "welcome";
+applyLang();
+$("#langBtn").onclick = () => {
+  LANG = LANG === "ha" ? "en" : "ha";
+  localStorage.ms_lang = LANG;
+  applyLang();
+  loadProposals();
+  loadCredit();
+};
 
 // Restock alerts arrive on their own: when the app opens, say what needs ordering before it runs out.
 async function proactiveAlerts() {
@@ -88,15 +117,17 @@ async function proactiveAlerts() {
 morningBrief(false).then((shown) => { if (!shown) proactiveAlerts(); });
 
 let pendingImage = null;
+let pendingSample = null; // "whatsapp" | "paper" when a sample chip attached the photo
 $("#photo").onchange = async (e) => {
   const f = e.target.files?.[0];
   if (!f) return;
   pendingImage = await shrink(f);
+  pendingSample = null;
   $("#attachImg").src = pendingImage;
   $("#attach").hidden = false;
   e.target.value = "";
 };
-$("#attachX").onclick = () => { pendingImage = null; $("#attach").hidden = true; };
+$("#attachX").onclick = () => { pendingImage = null; pendingSample = null; $("#attach").hidden = true; };
 
 function shrink(file, max = 1568) {
   return new Promise((resolve, reject) => {
@@ -124,7 +155,7 @@ document.querySelectorAll("#chips button").forEach((b) => (b.onclick = () => {
   if (b.dataset.sample) { msg.value = SAMPLE; msg.dispatchEvent(new Event("input")); msg.focus(); }
   else if (b.dataset.img) {
     fetch(b.dataset.img).then((r) => r.blob()).then(shrink).then((url) => {
-      pendingImage = url; $("#attachImg").src = url; $("#attach").hidden = false; msg.focus();
+      pendingImage = url; pendingSample = /paper/.test(b.dataset.img) ? "paper" : "whatsapp"; $("#attachImg").src = url; $("#attach").hidden = false; msg.focus();
     });
   }
   else send(b.dataset.q);
@@ -133,14 +164,14 @@ $("#composer").onsubmit = (e) => { e.preventDefault(); send(msg.value.trim()); }
 
 async function send(text) {
   if (!text && !pendingImage) return;
-  const image = pendingImage;
+  const image = pendingImage, sample = image ? pendingSample : null;
   bubble("me", (image ? `<img src="${image}" alt="price list photo">` : "") + esc(text));
   msg.value = ""; msg.style.height = "auto";
-  pendingImage = null; $("#attach").hidden = true;
+  pendingImage = null; pendingSample = null; $("#attach").hidden = true;
   $("#send").disabled = true;
-  const t = bubble("bot typing", image ? "Reading the price list…" : "Thinking…");
+  const t = bubble("bot typing", image ? tr("Reading the price list…", "Ina karanta jerin farashi…") : tr("Thinking…", "Ina tunani…"));
   try {
-    const r = await api("/api/chat", { session_id: sessionId, message: text, image });
+    const r = await api("/api/chat", { session_id: sessionId, message: text, image, sample, lang: LANG });
     t.remove();
     const trace = r.trace?.length
       ? `<div class="trace">${r.trace.map((s) => `<span class="${s.ok ? "" : "err"}" title="${esc(JSON.stringify(s.input))}">${esc(TOOL_LABEL[s.tool] ?? s.tool)}</span>`).join("")}</div>` : "";
@@ -327,7 +358,7 @@ async function loadProposals() {
         ${checker}
         <div class="price-edit"><span>New price</span><input type="number" inputmode="numeric" value="${p.suggested_sell}" /><span class="m"></span></div>
         ${p.impact && p.impact.units_per_week ? `<div class="row impact"><span>Profit a week (${p.impact.units_per_week} sold)</span><b class="iv"></b></div>` : ""}
-        <div class="actions"><button data-act="reject">Keep ${naira(p.old_sell)}</button>${costHeld ? "" : `<button data-act="approve" class="approve${held ? " anyway" : ""}">${held ? "Approve anyway" : "Approve"}</button>`}</div>
+        <div class="actions"><button data-act="reject">${tr("Keep", "Bar")} ${naira(p.old_sell)}</button>${costHeld ? "" : `<button data-act="approve" class="approve${held ? " anyway" : ""}">${held ? tr("Approve anyway", "Amince duk da haka") : tr("Approve", "Amince")}</button>`}</div>
         ${costHeld ? `<div class="m">The cost on this line looks misread, so it can't be approved. Keep the old price and send the list again.</div>` : ""}`;
       const inp = c.querySelector("input"), m = c.querySelector(".price-edit .m");
       const iv = c.querySelector(".iv");
@@ -484,7 +515,7 @@ async function loadCredit() {
       <div class="row"><b>${esc(d.name)}</b><span class="owes">${naira(d.owes)}</span></div>
       <div class="m ${d.owing_days >= 14 ? "late" : ""}">${d.owing_days >= 1 ? `Owing for ${d.owing_days} day${d.owing_days > 1 ? "s" : ""}` : "Since today"}${d.last_payment ? ` · last paid ${naira(d.last_payment.amount)}` : ""}</div>
       ${d.recent.length ? `<div class="m">Took: ${esc(d.recent.join("; "))}</div>` : ""}
-      <div class="actions"><button data-pay="1">Record payment</button><a class="wa" href="${esc(d.whatsapp_url)}" target="_blank" rel="noopener">Remind on WhatsApp</a></div>
+      <div class="actions"><button data-pay="1">${tr("Record payment", "Karɓi biya")}</button><a class="wa" href="${esc(d.whatsapp_url)}" target="_blank" rel="noopener">${tr("Remind on WhatsApp", "Tunatar ta WhatsApp")}</a></div>
     </div>`).join("");
     $("#creditList").querySelectorAll("[data-pay]").forEach((b) => (b.onclick = async () => {
       const card = b.closest(".debtor"), name = card.dataset.name, owes = Number(card.dataset.owes);

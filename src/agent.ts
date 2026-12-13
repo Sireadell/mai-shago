@@ -1,4 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { getDb } from "./db.js";
 import { TOOLS, runTool, whileReadingList } from "./tools.js";
 import * as shop from "./shop.js";
 import { offlineReply, quickSaleReply, quickCreditReply } from "./fallback.js";
@@ -14,7 +17,7 @@ let client: Anthropic | null = null;
 const getClient = () => (client ??= new Anthropic());
 
 export type TraceStep = { tool: string; input: unknown; ok: boolean; summary: string; output?: unknown; ms?: number };
-export type AgentReply = { text: string; trace: TraceStep[]; mode: "gemini" | "claude" | "offline"; proposals_created: number };
+export type AgentReply = { text: string; trace: TraceStep[]; mode: "gemini" | "claude" | "offline" | "saved"; proposals_created: number };
 export type ImageInput = { media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; data: string };
 
 // Short-lived chat memory per browser session (demo scale; resets on restart).
@@ -48,23 +51,81 @@ function summarize(result: unknown): string {
   return s.length > 140 ? s.slice(0, 137) + "…" : s;
 }
 
-export async function chat(sessionId: string, text: string, image?: ImageInput): Promise<AgentReply> {
+export type ChatOpts = { sample?: SampleName; lang?: "en" | "ha" };
+export type SampleName = "whatsapp" | "paper";
+
+// "Keep AI alive": Gemini's free tier allows about 7 chats a day, and judges tapping the two sample photos
+// would use them all up. Each sample photo gets a few live reads per Lagos day; after that, or whenever the
+// AI fails, the app replays the AI's saved reading of that same photo (public/replays) through the real price
+// tools and checker, and says so. A photo the owner takes themselves always goes to the live AI.
+export const LIVE_SAMPLE_READS_PER_DAY = 3;
+const lagosDay = (d = new Date()) => new Date(d.getTime() + 3600_000).toISOString().slice(0, 10);
+
+function liveSampleBudgetLeft(): boolean {
+  const key = `ai_sample_live_${lagosDay()}`;
+  const row = getDb().prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined;
+  return Number(row?.value ?? 0) < LIVE_SAMPLE_READS_PER_DAY;
+}
+function countLiveSampleRead() {
+  const key = `ai_sample_live_${lagosDay()}`;
+  const d = getDb();
+  const row = d.prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined;
+  d.prepare("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)").run(key, String(Number(row?.value ?? 0) + 1));
+}
+
+const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
+
+export function savedSampleReply(name: SampleName, why: "limit" | "failed"): AgentReply {
+  const rec = JSON.parse(readFileSync(join(process.cwd(), "public", "replays", `${name}.json`), "utf8")) as {
+    trace: { tool: string; input: any }[]; recorded_at: string; model: string;
+  };
+  const trace: TraceStep[] = [];
+  let made: shop.Proposal[] = [];
+  for (const step of rec.trace) {
+    if (step.tool !== "propose_price_updates") continue;
+    const { items, supplier, source } = step.input;
+    const r = shop.createPriceBatch(items, { source: source ?? "image", supplier: supplier ?? undefined, extracted_by: `${rec.model}, saved reading`, actor: "agent" });
+    made = made.concat(r.proposals);
+    trace.push({ tool: step.tool, input: step.input, ok: true, summary: `${r.proposals.length} proposals from the saved reading` });
+  }
+  const supplier = rec.trace[0]?.input?.supplier;
+  const day = new Date(rec.recorded_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+  const lines: string[] = [];
+  lines.push(why === "limit"
+    ? `(This sample photo has had its live AI reads for today, so I used the AI's saved reading of it from ${day}, re-checked just now. That keeps the free AI limit for your own photos.)`
+    : `(The AI didn't answer just now, so I used its saved reading of this sample photo from ${day}, re-checked just now.)`);
+  lines.push("");
+  lines.push(`I read ${made.length} line${made.length === 1 ? "" : "s"}${supplier ? ` from ${supplier}'s list` : ""} and put them on the Approvals screen. Nothing changes until you approve.`);
+  const loss = made.filter((p) => p.margin_at_old_price !== null && p.margin_at_old_price < 0);
+  const held = made.filter((p) => p.check_verdict === "block");
+  const unmatched = made.filter((p) => p.product_id === null);
+  if (loss.length) lines.push("", "Now selling at a loss:", ...loss.map((p) => `- ${p.product_name}: costs ${naira(p.new_unit_cost)}, you sell at ${naira(p.old_sell ?? 0)}. Suggested ${naira(p.suggested_sell ?? 0)}.`));
+  if (held.length) lines.push("", "The price checker held these for you to look at:", ...held.map((p) => `- ${p.product_name ?? p.supplier_item}: ${p.check_reasons.map((r) => r.text).join("; ")}`));
+  if (unmatched.length) lines.push("", `${unmatched.length} line${unmatched.length === 1 ? " isn't" : "s aren't"} in your catalogue yet.`);
+  return { text: lines.join("\n"), trace, mode: "saved", proposals_created: made.length };
+}
+
+export async function chat(sessionId: string, text: string, image?: ImageInput, opts: ChatOpts = {}): Promise<AgentReply> {
   const quick = !image ? quickCreditReply(text) : null;
   if (quick) return quick;
   const readingList = !!image || text.split(/\r?\n/).filter((l) => /[a-z].*\d{2,}/i.test(l)).length >= 2;
-  return whileReadingList(readingList, () => chatInner(sessionId, text, image));
+  return whileReadingList(readingList, () => chatInner(sessionId, text, image, opts));
 }
 
-async function chatInner(sessionId: string, text: string, image?: ImageInput): Promise<AgentReply> {
+async function chatInner(sessionId: string, text: string, image?: ImageInput, opts: ChatOpts = {}): Promise<AgentReply> {
   const p = provider();
   if (!image) { const quick = quickSaleReply(text); if (quick) return quick; }
-  if (p === "offline") return offlineReply(text, image);
+  const sample = image ? opts.sample : undefined;
+  if (sample && p !== "offline" && !liveSampleBudgetLeft()) return savedSampleReply(sample, "limit");
+  if (p === "offline") return sample ? savedSampleReply(sample, "failed") : offlineReply(text, image);
+  if (sample) countLiveSampleRead();
+  const sys = systemPrompt() + (opts.lang === "ha" ? "\n\nThe owner has the app in Hausa: reply in simple Hausa, keeping product names and ₦ amounts as they are." : "");
   if (p === "gemini") {
     // Gemini's free tier has a small daily cap. When it runs out, keep the shop working with the
     // rules-based reader instead of showing an error (photos need the model, so those wait).
     const beforeIds = new Set(shop.listProposals("pending").map((x) => x.id));
     try {
-      return await chatGemini(sessionId, systemPrompt(), text, image);
+      return await chatGemini(sessionId, sys, text, image);
     } catch (e: any) {
       const msg = String(e?.message ?? e);
       // Any AI failure (daily limit, a 5xx, a timeout) falls back to the rules reader instead of an error.
@@ -77,6 +138,7 @@ async function chatInner(sessionId: string, text: string, image?: ImageInput): P
           text: `I read ${fresh.length} item${fresh.length > 1 ? "s" : ""} and put ${fresh.length > 1 ? "them" : "it"} on the Approvals screen, but ${why} before I could write my reply. Check Approvals to see the new costs and suggested prices.`,
           trace: [], mode: "offline", proposals_created: fresh.length,
         };
+      if (sample) return savedSampleReply(sample, "failed");
       const r = offlineReply(text, image);
       const note = image
         ? `${quota ? "The AI's free daily limit has run out, so I can't read photos until it resets." : "The AI service didn't answer, so I can't read this photo right now."} Paste the price list as text and I'll read it now.`
@@ -103,7 +165,7 @@ async function chatInner(sessionId: string, text: string, image?: ImageInput): P
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: EFFORT },
-      system: [{ type: "text", text: systemPrompt(), cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }],
       tools,
       messages,
     } as any) as Anthropic.Beta.Messages.BetaMessage;

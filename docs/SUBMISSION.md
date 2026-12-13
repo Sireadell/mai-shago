@@ -95,7 +95,9 @@ are proposals; the only route that applies one is the owner's approval endpoint.
 mode keeps the app working with no API key. Tested with unit checks, fake-API loop tests for Gemini and
 Claude, a 14-case price-list accuracy eval (39/39 typed lines, 16/16 photo lines), and a 477-mistake
 price-checker eval; the tests run on GitHub Actions on every push. Two real Gemini runs on the sample photos are saved and replay in the app, so judges can
-watch the agent work even when the free tier's daily limit has run out.
+watch the agent work even when the free tier's daily limit has run out. When the limit is near, the sample
+photos fall back to the AI's saved reading of the same photo, re-run through the real price tools and checker
+and labelled as such, so the demo keeps working. The app switches to Hausa in one tap.
 
 **Links:** GitHub: https://github.com/Sireadell/mai-shago · Live demo: https://mai-shago.vercel.app (owner PIN 1234) · Video: _(upload MP4)_ · Slides: _(upload PDF)_ · Cover: _(upload 16:9)_
 

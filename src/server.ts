@@ -137,7 +137,7 @@ app.post("/api/sale", wrap((req) => runTool("record_sale", { items: req.body?.it
 app.post("/api/restock", wrap((req) => runTool("record_restock", req.body ?? {}, "owner")));
 
 app.post("/api/chat", wrap(async (req) => {
-  const { session_id, message, image } = req.body ?? {};
+  const { session_id, message, image, sample, lang } = req.body ?? {};
   let img: ImageInput | undefined;
   if (typeof image === "string" && image.startsWith("data:")) {
     const m = image.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
@@ -145,7 +145,11 @@ app.post("/api/chat", wrap(async (req) => {
     img = { media_type: m[1] as ImageInput["media_type"], data: m[2] };
   }
   if (!message && !img) throw new Error("Empty message");
-  const r = await chat(String(session_id ?? "default"), String(message ?? ""), img);
+  const opts = {
+    sample: sample === "whatsapp" || sample === "paper" ? (sample as "whatsapp" | "paper") : undefined,
+    lang: lang === "ha" ? ("ha" as const) : ("en" as const),
+  };
+  const r = await chat(String(session_id ?? "default"), String(message ?? ""), img, opts);
   return { ...r, trace: r.trace.map(({ output: _o, ...t }) => t) };
 }));
 

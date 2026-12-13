@@ -14,6 +14,7 @@ const { suggestSellPrice, roundPrice } = await import("../src/pricing.js");
 getDb();
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
+const ta = async (name: string, fn: () => Promise<void>) => { await fn(); n++; console.log("ok -", name); };
 
 t("pricing rounds up to naira steps", () => {
   assert.equal(roundPrice(312), 320);
@@ -237,6 +238,29 @@ t("demo sales move forward to today, and a reset is written on the new log", () 
   assert.match(ev.detail, new RegExp(`had ${n} records`));
   assert.ok(verifyLog().ok);
   assert.ok(credit.whoOwesMe().debtor_count >= 3, "reset brings the demo credit book back");
+});
+
+await ta("a sample photo falls back to the AI's saved reading, re-checked live, when the AI can't be used", async () => {
+  const { chat, LIVE_SAMPLE_READS_PER_DAY } = await import("../src/agent.js");
+  const img = { media_type: "image/png" as const, data: "AAAA" };
+  const before = shop.listProposals("pending").length;
+  const off = await chat("t-saved", "", img, { sample: "whatsapp" });
+  assert.equal(off.mode, "saved");
+  assert.ok(off.proposals_created >= 5);
+  assert.equal(shop.listProposals("pending").length, before + off.proposals_created);
+  assert.match(off.text, /saved reading/);
+  // Live budget used up for today: the sample replays without calling the AI.
+  const day = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+  getDb().prepare("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)").run(`ai_sample_live_${day}`, String(LIVE_SAMPLE_READS_PER_DAY));
+  process.env.LLM_PROVIDER = "gemini";
+  try {
+    const lim = await chat("t-saved2", "", img, { sample: "paper" });
+    assert.equal(lim.mode, "saved");
+    assert.match(lim.text, /live AI reads for today/);
+  } finally { delete process.env.LLM_PROVIDER; }
+  // Without a photo the flag means nothing.
+  const plain = await chat("t-saved3", "who owes me?", undefined, { sample: "whatsapp" });
+  assert.notEqual(plain.mode, "saved");
 });
 
 console.log(`\n${n} checks passed`);

@@ -10,6 +10,7 @@ const credit = await import("../src/credit.js");
 const { whileReadingList } = await import("../src/tools.js");
 const closing = await import("../src/closeshop.js");
 const { suggestSellPrice, roundPrice } = await import("../src/pricing.js");
+const receipts = await import("../src/receipts.js");
 
 getDb();
 let n = 0;
@@ -261,6 +262,13 @@ await ta("a sample photo falls back to the AI's saved reading, re-checked live, 
   // Without a photo the flag means nothing.
   const plain = await chat("t-saved3", "who owes me?", undefined, { sample: "whatsapp" });
   assert.notEqual(plain.mode, "saved");
+});
+
+t("signed receipts verify, and a changed receipt does not", () => {
+  const r = receipts.sign({ type: "price_decision", proposal_id: 1, decision: "approve" });
+  assert.ok(receipts.verify(r.signed, r.signature));
+  assert.ok(!receipts.verify(r.signed.replace("approve", "reject"), r.signature));
+  assert.equal(receipts.publicKeyInfo().alg, "Ed25519");
 });
 
 console.log(`\n${n} checks passed`);

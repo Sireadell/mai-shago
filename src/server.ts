@@ -15,6 +15,7 @@ import { provider, providerLabel } from "./llm.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { makeMcpServer } from "./mcp-server.js";
 import { persistOn, save, sync } from "./persist.js";
+import * as receipts from "./receipts.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -86,7 +87,9 @@ app.post("/api/proposals/:id/decision", async (req, res) => {
   }
   return wrap(() => {
     if (decision !== "approve" && decision !== "reject") throw new Error("decision must be approve or reject");
-    return shop.decideProposal(Number(req.params.id), decision, final_sell === undefined || final_sell === null ? undefined : String(final_sell).trim() === "" ? NaN : Number(final_sell), override === true);
+    const result = shop.decideProposal(Number(req.params.id), decision, final_sell === undefined || final_sell === null ? undefined : String(final_sell).trim() === "" ? NaN : Number(final_sell), override === true);
+    const head = verifyLog();
+    return { ...(result as object), receipt: receipts.sign({ type: "price_decision", proposal_id: Number(req.params.id), decision, result, log_head: "last_hash" in head ? head.last_hash : null }) };
   })(req, res);
 });
 
@@ -177,6 +180,18 @@ app.post("/api/reset", wrap(() => {
 
 // Agent card so other agents can discover the hosted MCP endpoint.
 // Wellknown index ownership proof (public token, not a secret).
+app.get("/.well-known/signing-key.json", (_req, res) => { res.json(receipts.publicKeyInfo()); });
+// A signed receipt of the whole log: its length and the hash of its last record.
+app.get("/api/log/receipt", (_req, res) => {
+  const head = verifyLog();
+  res.json({ ...receipts.sign({ type: "log_head", ok: head.ok, records: head.records, last_hash: "last_hash" in head ? head.last_hash : null }), public_key: "/.well-known/signing-key.json" });
+});
+// Check a receipt: POST {signed, signature}.
+app.post("/api/receipt/verify", (req, res) => {
+  const { signed, signature } = req.body ?? {};
+  try { res.json({ valid: receipts.verify(String(signed), String(signature)) }); } catch { res.json({ valid: false }); }
+});
+
 app.get("/.well-known/wellknown-verify.txt", (_req, res) => {
   res.type("text/plain").send("wellknown-verify=wk-mL8pXhDePx2USacnhRAIFyIN\n");
 });

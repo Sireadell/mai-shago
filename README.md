@@ -1,12 +1,12 @@
 # Mai Shago: an AI shopkeeper for Nigerian provision stores
 
-[![Live demo](https://img.shields.io/badge/live_demo-mai--shago.vercel.app-0a7d38)](https://mai-shago.vercel.app) [![CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml/badge.svg)](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml) [![Checker](https://img.shields.io/badge/price_checker-465%2F477_mistakes_held-0a7d38)](#measured-not-guessed) [![MCP](https://img.shields.io/badge/MCP-17_tools-6b4fbb)](#judges-start-here) [![Agent card](https://img.shields.io/badge/A2A-agent_card-6b4fbb)](https://mai-shago.vercel.app/.well-known/agent-card.json) [![Gemini](https://img.shields.io/badge/AI-Gemini-1a73e8)](#how-its-built) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE) [![Agent Stack 48](https://img.shields.io/badge/Agent_Stack_48-Human%2BTech_Week-c9a227)](https://lablab.ai)
+[![Live demo](https://img.shields.io/badge/live_demo-mai--shago.vercel.app-0a7d38)](https://mai-shago.vercel.app) [![CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml/badge.svg)](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml) [![Checker](https://img.shields.io/badge/price_checker-465%2F477_mistakes_held-0a7d38)](#measured-not-guessed) [![MCP](https://img.shields.io/badge/MCP-17_tools-6b4fbb)](#judges-start-here) [![Agent card](https://img.shields.io/badge/A2A-agent_card-6b4fbb)](https://mai-shago.vercel.app/.well-known/agent-card.json) [![Gemini](https://img.shields.io/badge/AI-Gemini-1a73e8)](#how-its-built) [![Tests](https://img.shields.io/badge/tests-19_checks_%2B_2_model_loops_%2B_636--line_eval-0a7d38)](#measured-not-guessed) [![Signed receipts](https://img.shields.io/badge/receipts-Ed25519_signed-6b4fbb)](#signed-receipts) [![Wellknown](https://img.shields.io/badge/Wellknown-listed_%26_verified-6b4fbb)](https://wellknown.network/agents/mai-shago) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE) [![Agent Stack 48](https://img.shields.io/badge/Agent_Stack_48-Human%2BTech_Week-c9a227)](https://lablab.ai)
 
 **Nigeria has about 38.4 million micro businesses, and about 12.8 million of them are in wholesale and retail trade** (NBS/SMEDAN MSME survey, 2021 report). Food inflation was 19.13% year on year in October 2026 (NBS), so suppliers send new price lists every few weeks, usually as a WhatsApp message. A shop that reprices from memory ends up selling some items at a loss.
 
 Mai Shago ("shopkeeper" in Hausa) reads that price list, checks every price in plain code, and waits for the owner to approve each change. It also tells the owner what to reorder before it runs out, records the day's sales at closing, and keeps the credit book. The agent can read, count and suggest. It cannot change a price.
 
-**[Live demo](https://mai-shago.vercel.app)** (owner PIN `1234`) · **Demo video:** _link coming_ · [Judges: start here](#judges-start-here) · [Measured, not guessed](#measured-not-guessed) · [What this is not](#what-this-is-not) · MCP: `https://mai-shago.vercel.app/mcp` · [Agent card](https://mai-shago.vercel.app/.well-known/agent-card.json)
+**[Live demo](https://mai-shago.vercel.app)** (owner PIN `1234`) · **Demo video:** _link coming_ · [Judges: start here](#judges-start-here) · [Measured, not guessed](#measured-not-guessed) · [What this is not](#what-this-is-not) · MCP: `https://mai-shago.vercel.app/mcp` · [Agent card](https://mai-shago.vercel.app/.well-known/agent-card.json) · [Wellknown listing](https://wellknown.network/agents/mai-shago)
 
 I forwarded a WhatsApp screenshot from one of my store's real suppliers. Mai Shago read all 9 lines, warned that Power Oil would now sell at a loss, suggested ₦220, and changed nothing on the shelf until I typed the owner PIN.
 
@@ -24,7 +24,7 @@ The five Human+Tech Week points, and where this README shows each one.
 |---|---|
 | Defined need | The opening numbers above, and [Why it matters](#why-it-matters-humantech-week-fit) |
 | Working agent | [Live demo](https://mai-shago.vercel.app) with no sign-up, [Judges: start here](#judges-start-here), [What it does](#what-it-does) and the hosted MCP server |
-| Human agency | [How it's built](#how-its-built), design choice 2: there is no approve tool, only the owner's PIN button changes a price, and a test fails the build if an approve tool is added |
+| Human agency | [How it's built](#how-its-built), design choice 2: there is no approve tool, only the owner's PIN button changes a price, and a test fails the build if an approve tool is added. Every decision gets a [signed receipt](#signed-receipts) |
 | Improvement over today | [Measured, not guessed](#measured-not-guessed) and [Accuracy](#accuracy): every one of 477 planted price mistakes could be approved with one tap before the checker; it now holds 465 |
 | Adoption path | [Why it matters](#why-it-matters-humantech-week-fit): works from the WhatsApp list owners already get, in any phone browser, in English, Pidgin and Hausa, on Gemini's free tier |
 
@@ -85,7 +85,15 @@ day); when that runs out the app switches to its rules reader for typed lists an
 - **Money:** on the sample list, at the demo's simulated sales, Power Oil was losing **₦742 a week**, and approving all the suggestions adds about **₦9,950 a week**.
 - **Owner control:** **0** tools can approve a price, in the app or over MCP. A test fails the build if one is added.
 - **Real data:** **53** real items with the store's own buy and sell prices, and **37** real carton prices it paid its suppliers from June to October 2026.
-- **Tests:** 18 checks, two model-loop tests (Gemini and Claude, against fake APIs) and the price checker test run on every push ([CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml)).
+- **Tests:** 19 checks, two model-loop tests (Gemini and Claude, against fake APIs) and the price checker test run on every push ([CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml)).
+
+### Signed receipts
+
+Every approve or reject returns a receipt signed with Ed25519, covering the proposal, the decision, the price and the hash of the newest log record. [`/api/log/receipt`](https://mai-shago.vercel.app/api/log/receipt) signs the head of the whole log. Anyone can check a receipt with only the public key at [`/.well-known/signing-key.json`](https://mai-shago.vercel.app/.well-known/signing-key.json), or by posting it to `/api/receipt/verify`. Change one character of a receipt and it fails. The signing key is made on the server and never leaves it ([src/receipts.ts](src/receipts.ts)).
+
+```js
+crypto.verify(null, Buffer.from(receipt.signed), publicKeyPem, Buffer.from(receipt.signature, "base64")) // true
+```
 
 **Real shop data.** The demo runs on 53 real items from Assad Ventures, a provision store in Nigeria, with the
 shop's real buy and sell prices and pack sizes (December 2026), and 37 real carton prices it paid its own

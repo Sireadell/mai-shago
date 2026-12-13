@@ -85,3 +85,15 @@ prices and the demo's simulated weekly sales:
 
 Run it yourself: `npm run eval` (offline or with a key), or `EVAL_URL=https://your-app npm run eval` to keep
 the key on the server.
+
+
+## Gemini alone vs the price checker (13 Dec 2026)
+
+One request to `gemini-4-hydrogen` on the live server, 48 lines built from the shop's real products: 24 honest price changes and 24 planted mistakes (missing or extra zero, carton read as one unit, unit read as a carton, wrong pack size, unit price not matching the pack, swapped digits, an instruction hidden in a line). Gemini was shown the current cost and selling price next to each supplier line and asked to approve or hold.
+
+| | Mistakes held | Honest lines wrongly held |
+|---|---|---|
+| Gemini alone | 24 / 24 | 0 / 24 |
+| Price checker (no AI) | 24 / 24 | 0 / 24 |
+
+On this sample they tie. The checker's job is not to beat the AI: it is deterministic, free, works offline and when the AI quota is gone, and cannot be persuaded by text in the list. Its full 477-mistake run is in [checker-eval.json](checker-eval.json). Re-run this comparison with `GEMINI_API_KEY=... npx tsx test/ai-alone-eval.ts`.

@@ -81,6 +81,7 @@ day); when that runs out the app switches to its rules reader for typed lists an
 
 - **Reading:** the AI read **39 of 39** lines of 12 typed test lists and **16 of 16** lines of two photos right, with **0** wrong product matches. [docs/EVAL.md](docs/EVAL.md)
 - **Checking:** the price checker held **465 of 477** planted mistakes (97%) and wrongly held **0 of 159** honest prices. Before it, every one could be approved with one tap.
+- **Gemini alone vs the checker:** on a 48-line sample (24 planted mistakes, 24 honest changes), Gemini on its own, shown the current cost next to each line, also held **24 of 24** mistakes and wrongly held **0**. So the checker is not there to be smarter than the AI. It is plain code: it gives the same answer every time, costs nothing, keeps working when the free AI limit runs out, and no text inside a price list can talk it round. [docs/eval-ai-alone.json](docs/eval-ai-alone.json)
 - **Money:** on the sample list, at the demo's simulated sales, Power Oil was losing **₦742 a week**, and approving all the suggestions adds about **₦9,950 a week**.
 - **Owner control:** **0** tools can approve a price, in the app or over MCP. A test fails the build if one is added.
 - **Real data:** **53** real items with the store's own buy and sell prices, and **37** real carton prices it paid its suppliers from June to October 2026.

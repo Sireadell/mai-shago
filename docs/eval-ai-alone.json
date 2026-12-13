@@ -1,0 +1,1 @@
+{"model":"gemini-4-hydrogen","ran_at":"2026-12-13T14:04:44.656Z","lines":48,"mistakes":24,"ai_held":24,"checker_held":24,"honest":24,"ai_wrongly_held":0,"checker_wrongly_held":0,"note":"Run once on the live server, 13 Dec 2026. Full per-line rows reproduce with: GEMINI_API_KEY=... npx tsx test/ai-alone-eval.ts"}

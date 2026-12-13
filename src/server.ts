@@ -176,6 +176,11 @@ app.post("/api/reset", wrap(() => {
 }));
 
 // Agent card so other agents can discover the hosted MCP endpoint.
+// Wellknown index ownership proof (public token, not a secret).
+app.get("/.well-known/wellknown-verify.txt", (_req, res) => {
+  res.type("text/plain").send("wellknown-verify=wk-mL8pXhDePx2USacnhRAIFyIN\n");
+});
+
 app.get("/.well-known/agent-card.json", (req, res) => {
   const base = `${req.headers["x-forwarded-proto"] ?? req.protocol}://${req.get("host")}`;
   res.json({

@@ -99,7 +99,7 @@ watch the agent work even when the free tier's daily limit has run out. When the
 photos fall back to the AI's saved reading of the same photo, re-run through the real price tools and checker
 and labelled as such, so the demo keeps working. The app switches to Hausa in one tap.
 
-**Links:** GitHub: https://github.com/Sireadell/mai-shago · Live demo: https://mai-shago.vercel.app (owner PIN 1234) · Video: _(add the YouTube or Drive link after upload)_ · Slides: https://github.com/Sireadell/mai-shago/blob/main/docs/slides.pdf · Cover: https://github.com/Sireadell/mai-shago/blob/main/docs/cover.png
+**Links:** GitHub: https://github.com/Sireadell/mai-shago · Live demo: https://mai-shago.vercel.app (owner PIN 1234) · Video: https://youtu.be/sYAIWJt-Y9A · Slides: https://github.com/Sireadell/mai-shago/blob/main/docs/slides.pdf · Cover: https://github.com/Sireadell/mai-shago/blob/main/docs/cover.png
 
 ---
 

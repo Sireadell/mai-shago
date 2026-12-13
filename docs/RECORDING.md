@@ -3,7 +3,7 @@
 ## Before you press record
 - Record after 9 AM Lagos. The free Gemini plan allows 20 AI requests a day and resets then.
   Each AI chat uses 2 to 3 of them, so the video's 2 AI chats plus one retake fit. Close shop uses no AI. Don't rehearse the AI chats.
-- Each sample photo gets 3 live AI reads a day. After that it replays the AI's saved reading of the same photo and says so in the first line. So don't tap the sample photos before you record.
+- The sample photos get 3 live AI reads a day between them, reset at 9 AM Lagos with the AI's limit. After that it replays the AI's saved reading of the same photo and says so in the first line. So don't tap the sample photos before you record.
 - Open https://mai-shago.vercel.app in a phone-sized window (about 400 × 850) or on your phone.
 - Log tab → "Reset demo data" at the bottom, so Approvals starts empty.
 - The morning brief shows once a day. If it already showed while you were testing, that's fine: tap the "Morning brief" chip if you want it in the video.

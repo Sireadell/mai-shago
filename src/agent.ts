@@ -55,19 +55,20 @@ export type ChatOpts = { sample?: SampleName; lang?: "en" | "ha" };
 export type SampleName = "whatsapp" | "paper";
 
 // "Keep AI alive": Gemini's free tier allows about 7 chats a day, and judges tapping the two sample photos
-// would use them all up. Each sample photo gets a few live reads per Lagos day; after that, or whenever the
+// would use them all up. The sample photos get a few live reads per AI quota day; after that, or whenever the
 // AI fails, the app replays the AI's saved reading of that same photo (public/replays) through the real price
 // tools and checker, and says so. A photo the owner takes themselves always goes to the live AI.
 export const LIVE_SAMPLE_READS_PER_DAY = 3;
-const lagosDay = (d = new Date()) => new Date(d.getTime() + 3600_000).toISOString().slice(0, 10);
+// Count per Gemini quota day: the free limit resets at midnight Pacific time (9 AM Lagos in winter).
+export const quotaDay = (d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 
 function liveSampleBudgetLeft(): boolean {
-  const key = `ai_sample_live_${lagosDay()}`;
+  const key = `ai_sample_live_${quotaDay()}`;
   const row = getDb().prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined;
   return Number(row?.value ?? 0) < LIVE_SAMPLE_READS_PER_DAY;
 }
 function countLiveSampleRead() {
-  const key = `ai_sample_live_${lagosDay()}`;
+  const key = `ai_sample_live_${quotaDay()}`;
   const d = getDb();
   const row = d.prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined;
   d.prepare("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)").run(key, String(Number(row?.value ?? 0) + 1));

@@ -241,7 +241,7 @@ t("demo sales move forward to today, and a reset is written on the new log", () 
 });
 
 await ta("a sample photo falls back to the AI's saved reading, re-checked live, when the AI can't be used", async () => {
-  const { chat, LIVE_SAMPLE_READS_PER_DAY } = await import("../src/agent.js");
+  const { chat, LIVE_SAMPLE_READS_PER_DAY, quotaDay } = await import("../src/agent.js");
   const img = { media_type: "image/png" as const, data: "AAAA" };
   const before = shop.listProposals("pending").length;
   const off = await chat("t-saved", "", img, { sample: "whatsapp" });
@@ -250,7 +250,7 @@ await ta("a sample photo falls back to the AI's saved reading, re-checked live, 
   assert.equal(shop.listProposals("pending").length, before + off.proposals_created);
   assert.match(off.text, /saved reading/);
   // Live budget used up for today: the sample replays without calling the AI.
-  const day = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+  const day = quotaDay();
   getDb().prepare("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)").run(`ai_sample_live_${day}`, String(LIVE_SAMPLE_READS_PER_DAY));
   process.env.LLM_PROVIDER = "gemini";
   try {

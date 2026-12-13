@@ -55,6 +55,8 @@ function go(tab) {
 }
 document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
+const judgePinBtn = document.getElementById("judgePinBtn");
+if (judgePinBtn) judgePinBtn.onclick = () => { go("approvals"); const p = document.getElementById("ownerPin"); if (p) { p.value = "1234"; p.focus(); } };
 
 // ---------- overview ----------
 async function loadOverview() {

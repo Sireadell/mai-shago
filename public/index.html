@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mai Shago · AI shopkeeper agent</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0b0b'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='%23D4A537' font-family='Arial' font-weight='700'>M</text></svg>" />
-<link rel="stylesheet" href="/styles.css?v=7" />
+<link rel="stylesheet" href="/styles.css?v=8" />
 </head>
 <body>
 <header class="top">
@@ -19,6 +19,7 @@
   </div>
   <div class="top-right"><button type="button" class="lang" id="langBtn" aria-label="Switch language">Hausa</button><span class="mode" id="mode">…</span></div>
 </header>
+<div class="judgebar" role="note"><span class="jb-tag">JUDGES</span><span>Demo owner PIN: <b class="jb-pin">1234</b></span><button type="button" class="jb-go" id="judgePinBtn">Use it</button></div>
 
 <section class="stats" id="stats" title="Sales are simulated for the demo; items, prices and supplier quotes are the shop's real ones.">
   <div class="stat"><span><span data-ha="Cinikin yau">Today's sales</span> <i class="sim" data-ha="na gwaji">simulated</i></span><b id="sToday">–</b></div>
@@ -69,8 +70,9 @@
       <p data-ha="Mai Shago yana ba da shawara, kai ne ke yanke shawara. Babu abin da zai canza a shagonka sai ka amince.">Mai Shago suggests, you decide. Nothing changes on your shelf until you approve.</p>
     </div>
     <div class="card pinbox">
+      <div class="pin-hero"><span class="ph-label">Demo owner PIN for judges</span><span class="ph-digits"><i>1</i><i>2</i><i>3</i><i>4</i></span></div>
       <label>Owner PIN <input id="ownerPin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" /></label>
-      <span class="m">Judges: the demo owner PIN is <b>1234</b>. Only the owner's PIN can approve a price; a wrong PIN changes nothing and is written to the Log.</span>
+      <span class="m">Type <b>1234</b> above, then tap Approve on a price. Only the owner's PIN can approve a price; a wrong PIN changes nothing and is written to the Log.</span>
     </div>
     <details class="card trybox" id="trybox">
       <summary><b>Try to sneak a bad price past the checker</b><span class="m">Every price the AI reads goes through plain-code checks it can't skip. Test them here (no AI used, nothing saved).</span></summary>
@@ -153,6 +155,6 @@
   <div id="closeBody"></div>
 </dialog>
 
-<script src="/app.js?v=7" type="module"></script>
+<script src="/app.js?v=8" type="module"></script>
 </body>
 </html>

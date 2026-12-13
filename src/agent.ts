@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import savedWhatsapp from "../public/replays/whatsapp.json" with { type: "json" };
+import savedPaper from "../public/replays/paper.json" with { type: "json" };
 import { getDb } from "./db.js";
 import { TOOLS, runTool, whileReadingList } from "./tools.js";
 import * as shop from "./shop.js";
@@ -76,7 +76,8 @@ function countLiveSampleRead() {
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 
 export function savedSampleReply(name: SampleName, why: "limit" | "failed"): AgentReply {
-  const rec = JSON.parse(readFileSync(join(process.cwd(), "public", "replays", `${name}.json`), "utf8")) as {
+  // Imported (not read from disk) so the saved readings ship inside the serverless function.
+  const rec = (name === "paper" ? savedPaper : savedWhatsapp) as unknown as {
     trace: { tool: string; input: any }[]; recorded_at: string; model: string;
   };
   const trace: TraceStep[] = [];

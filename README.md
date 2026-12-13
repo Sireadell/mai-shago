@@ -1,18 +1,47 @@
 # Mai Shago: an AI shopkeeper for Nigerian provision stores
 
-**Live demo:** https://mai-shago.vercel.app · **MCP:** `https://mai-shago.vercel.app/mcp` · **Video:** _link coming_
+[![CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml/badge.svg)](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml) · MIT licence · **Agent Stack 48 · Human+Tech Week track**
 
-**Agent Stack 48 · Human+Tech Week track** · [![CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml/badge.svg)](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml) · MIT licence
+**Nigeria has about 38.4 million micro businesses, and about 12.8 million of them are in wholesale and retail trade** (NBS/SMEDAN MSME survey, 2021 report). Food inflation was 19.13% year on year in October 2026 (NBS), so suppliers send new price lists every few weeks, usually as a WhatsApp message. A shop that reprices from memory ends up selling some items at a loss.
 
-![Mai Shago](docs/cover.png)
+Mai Shago ("shopkeeper" in Hausa) reads that price list, checks every price in plain code, and waits for the owner to approve each change. It also tells the owner what to reorder before it runs out, records the day's sales at closing, and keeps the credit book. The agent can read, count and suggest. It cannot change a price.
 
-## Try it in 2 minutes (for judges)
+**[Live demo](https://mai-shago.vercel.app)** (owner PIN `1234`) · **Demo video:** _link coming_ · [Judges: start here](#judges-start-here) · [Measured, not guessed](#measured-not-guessed) · [What this is not](#what-this-is-not) · MCP: `https://mai-shago.vercel.app/mcp` · [Agent card](https://mai-shago.vercel.app/.well-known/agent-card.json)
+
+I forwarded a WhatsApp screenshot from one of my store's real suppliers. Mai Shago read all 9 lines, warned that Power Oil would now sell at a loss, suggested ₦220, and changed nothing on the shelf until I typed the owner PIN.
+
+| Read a supplier's WhatsApp screenshot | Approve with the owner PIN | A misread price, held by plain code |
+|---|---|---|
+| <img src="docs/img/04-photo.jpg" width="240" alt="Chat: a restock alert and a supplier's WhatsApp price list screenshot sent to Mai Shago"> | <img src="docs/img/06-approvals.jpg" width="240" alt="Approve screen: Maggi Star now below target margin, with the owner PIN box and the new price"> | <img src="docs/img/10-missingzero.jpg" width="240" alt="The price checker holding an Indomie price that reads as 24 naira a unit, a missing zero"> |
+| **Close shop: tomorrow's order per supplier** | **The credit book (bashi), in Hausa** | **Someone edits a record: the log catches it** |
+| <img src="docs/img/15-order.jpg" width="240" alt="Close shop: what sold since the last count and tomorrow's order grouped by supplier, with Send on WhatsApp buttons"> | <img src="docs/img/18-bashi.jpg" width="240" alt="Credit screen in Hausa: customers owe 22,500 naira, with remind and record payment buttons"> | <img src="docs/img/21-tamper.jpg" width="240" alt="Log screen: a pretend edit of record 41 is caught because the hash chain breaks there"> |
+
+## Where to find each judging point
+
+The five Human+Tech Week points, and where this README shows each one.
+
+| Judging point | Where it is shown |
+|---|---|
+| Defined need | The opening numbers above, and [Why it matters](#why-it-matters-humantech-week-fit) |
+| Working agent | [Live demo](https://mai-shago.vercel.app) with no sign-up, [Judges: start here](#judges-start-here), [What it does](#what-it-does) and the hosted MCP server |
+| Human agency | [How it's built](#how-its-built), design choice 2: there is no approve tool, only the owner's PIN button changes a price, and a test fails the build if an approve tool is added |
+| Improvement over today | [Measured, not guessed](#measured-not-guessed) and [Accuracy](#accuracy): every one of 477 planted price mistakes could be approved with one tap before the checker; it now holds 465 |
+| Adoption path | [Why it matters](#why-it-matters-humantech-week-fit): works from the WhatsApp list owners already get, in any phone browser, in English, Pidgin and Hausa, on Gemini's free tier |
+
+## Judges: start here
+
+| | What you do | You need | Time |
+|---|---|---|---|
+| **A** | Click through the live demo | A phone or laptop browser, no sign-up | 2 to 5 min |
+| **B** | Call the same 17 tools as an agent | A terminal with `curl`, or any MCP client | 1 min |
+
+**A. On the live site**
 
 1. Open https://mai-shago.vercel.app on a phone or laptop. The top shows sales, profit and how many items
    to reorder. Tap **Stock** for the **restock alerts**: Coke and Indomie 70g need ordering today; Milo,
    Malt and Peak sachets are selling faster than usual.
 2. In **Chat**, tap **Paste sample price list** (or **Sample WhatsApp screenshot**). It sends a real-style
-   price list from a Bauchi supplier.
+   price list from a Nigerian supplier.
    Mai Shago reads it, works out each unit cost from the carton size, and spots that **Power Oil and
    Indomie Super Chicken now sell at a loss or break-even**. A Titus sardine line is left alone because
    the shop doesn't stock it.
@@ -46,22 +75,20 @@
 **Reset demo data** at the bottom of the **Log** tab puts everything back. The AI runs on Gemini's free tier (20 requests a
 day); when that runs out the app switches to its rules reader for typed lists and says so.
 
-**Numbers:** the AI read 39/39 lines of 12 typed test lists and 16/16 lines of the two photos right, with 0
-wrong product matches. The price checker held 465 of 477 planted mistakes (97%) and wrongly held 0 of 159
-honest prices. On the sample list, at the demo's simulated sales, Power Oil was losing ₦742 a week; approving all
-the suggestions adds about ₦9,950 a week. Details in [docs/EVAL.md](docs/EVAL.md).
+**B. As an agent:** the `curl` line under [Run it](#run-it) lists the 17 tools over MCP. None of them can approve a price.
 
-Naira prices move every week. A provision store owner gets a new price list from the wholesaler on
-WhatsApp, then reprices hundreds of items from memory, and the margin quietly disappears. Mai Shago
-("shopkeeper" in Hausa) reads that price list, works out selling prices that protect the margin, and
-waits for the owner to approve each one. It watches how fast each item sells and tells the owner what
-to reorder before it runs out, and answers questions in English, Pidgin or Hausa.
+## Measured, not guessed
 
-The owner stays in charge. The agent can read, count and suggest. It cannot change a price.
+- **Reading:** the AI read **39 of 39** lines of 12 typed test lists and **16 of 16** lines of two photos right, with **0** wrong product matches. [docs/EVAL.md](docs/EVAL.md)
+- **Checking:** the price checker held **465 of 477** planted mistakes (97%) and wrongly held **0 of 159** honest prices. Before it, every one could be approved with one tap.
+- **Money:** on the sample list, at the demo's simulated sales, Power Oil was losing **₦742 a week**, and approving all the suggestions adds about **₦9,950 a week**.
+- **Owner control:** **0** tools can approve a price, in the app or over MCP. A test fails the build if one is added.
+- **Real data:** **53** real items with the store's own buy and sell prices, and **37** real carton prices it paid its suppliers from June to October 2026.
+- **Tests:** 18 checks, two model-loop tests (Gemini and Claude, against fake APIs) and the price checker test run on every push ([CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml)).
 
-**Real shop data.** The demo runs on 53 real items from Assad Ventures, a provision store in Bauchi, with the
+**Real shop data.** The demo runs on 53 real items from Assad Ventures, a provision store in Nigeria, with the
 shop's real buy and sell prices and pack sizes (December 2026), and 37 real carton prices it paid its own
-suppliers in Bauchi markets from June to October, all taken from the store's own stock app. The sales
+suppliers in local markets from June to October, all taken from the store's own stock app. The sales
 history is simulated, so the restock alerts have a month of sales to work from.
 
 ## What it does
@@ -217,7 +244,7 @@ Or run it locally from Claude Desktop by adding to `claude_desktop_config.json`:
 
 Settings: `PORT`, `DB_PATH`, `SHOP_NAME`, `LLM_PROVIDER`, `GEMINI_MODEL`, `MODEL`, `EFFORT`, `ALLOW_RESET=false` to lock the demo reset.
 
-The demo shop is "Assad Provisions, Bauchi": 53 real items with the shop's real prices, 37 real supplier
+The demo shop has 53 real items with the shop's real prices, 37 real supplier
 carton prices, and 30 days of simulated sales (busier Fridays and Saturdays, a December rush on a few
 items). Sample images are in `test/fixtures/` and `public/samples/`.
 
@@ -226,7 +253,7 @@ items). Sample images are in `test/fixtures/` and `public/samples/`.
 1. **Defined need:** Nigeria has millions of small provision shops and kiosks. Most reprice by memory or a
    notebook, and inflation changes costs every few weeks, so items quietly sell at a loss and best sellers run out.
 2. **Working agent:** live at https://mai-shago.vercel.app with no sign-up, on real items and supplier quotes from
-   a Bauchi store. Gemini picks from 17 tools; other agents use the same tools over MCP.
+   a Nigerian store. Gemini picks from 17 tools; other agents use the same tools over MCP.
 3. **Human agency:** the agent does the reading and the maths. The owner decides every price, sees why, and can
    override it. Only the owner's PIN-protected button changes a price, the agent has no approve tool (a test
    fails the build if one is added), and nothing can be approved at or below cost. Every action is logged with
@@ -236,6 +263,16 @@ items). Sample images are in `test/fixtures/` and `public/samples/`.
 5. **Adoption path:** works with what owners already do (forward the supplier's WhatsApp), runs in any phone
    browser, speaks English, Pidgin and Hausa, and costs nothing for AI on Gemini's free tier. It can spread
    through wholesalers who send lists to hundreds of shops.
+
+## What this is not
+
+- **The sales are simulated.** The items, prices and supplier quotes are real, but the 30 days of sales are made up (busier Fridays and Saturdays, a December rush), so the restock alerts and weekly profit figures come from simulated sales.
+- **The demo PIN is public.** It's `1234` so judges can approve prices. A real shop sets its own with `OWNER_PIN`.
+- **The free AI runs out.** Gemini's free tier allows 20 requests a day. After that, typed lists go to the rules reader and the two sample photos replay the AI's saved reading, and the reply says so. Your own photos need the live AI.
+- **WhatsApp is not automatic yet.** The app opens WhatsApp with the order or reminder written, and the owner picks the chat and presses send. Sending straight to a supplier needs WhatsApp Business, which needs Meta's business check.
+- **Accuracy is measured on our own test lists.** 12 typed lists and 2 photos, written or collected for this project. The rules-only reader was tuned on the same typed lists.
+- **The checker is not perfect.** It lets through 12 of the 477 planted mistakes: swapped digits small enough to look like a normal price change. It still flags 11 of those 12.
+- **One store so far.** It has been built and tested on one store's data. The ₦3,000 a month price in the submission is an assumption to test with other owners.
 
 ## Roadmap
 
@@ -269,4 +306,18 @@ test/             smoke tests, agent-loop test, eval cases and runner, sample im
 docs/             plan, eval results
 ```
 
-Built during Agent Stack 48 (11 to 13 December 2026). All code was written after kickoff.
+
+## Code and libraries
+
+Agent Stack 48 ran from 11 to 13 December 2026. The first commit in this repo is from 11 December 2026, and all the code here was written during the event.
+
+| Where | Libraries I did not write |
+|---|---|
+| Server and agent | express, zod, better-sqlite3, @modelcontextprotocol/sdk, @anthropic-ai/sdk, @vercel/blob |
+| Tooling | tsx, typescript |
+
+Services: Gemini API (free tier, Google AI Studio), Claude API (optional), Vercel and Vercel Blob. The shop data comes from the store's own stock app, Price Keeper.
+
+## Contact
+
+I built Mai Shago end to end myself: the agent, the price checker, the MCP server and the phone app. I also run the provision store the demo data comes from. Questions, or a problem you found: open an issue at https://github.com/Sireadell/mai-shago/issues or message me on X at [@sireadell](https://x.com/Sireadell).

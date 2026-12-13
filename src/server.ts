@@ -15,6 +15,7 @@ import { provider, providerLabel } from "./llm.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { makeMcpServer } from "./mcp-server.js";
 import { persistOn, save, sync } from "./persist.js";
+import { aiAloneEval } from "./eval-alone.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -45,6 +46,8 @@ const wrap = (fn: (req: express.Request, res: express.Response) => unknown) =>
     catch (e: any) { console.error(e); res.status(400).json({ error: e?.message ?? String(e), ...(e?.needs_override ? { needs_override: true } : {}) }); }
   };
 
+// Temporary: one-off "Gemini alone vs checker" comparison (removed after the numbers are recorded).
+app.get("/api/eval/ai-alone", async (_req, res) => { res.json(await aiAloneEval()); });
 app.get("/api/health", wrap(() => ({ ok: true, llm: provider(), model: providerLabel(), saved_across_reloads: persistOn() })));
 app.get("/api/overview", wrap(() => {
   const today = shop.salesSummary("today");

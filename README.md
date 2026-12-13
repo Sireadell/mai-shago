@@ -1,6 +1,6 @@
 # Mai Shago: an AI shopkeeper for Nigerian provision stores
 
-[![CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml/badge.svg)](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml) · MIT licence · **Agent Stack 48 · Human+Tech Week track**
+[![Live demo](https://img.shields.io/badge/live_demo-mai--shago.vercel.app-0a7d38)](https://mai-shago.vercel.app) [![CI](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml/badge.svg)](https://github.com/Sireadell/mai-shago/actions/workflows/ci.yml) [![Checker](https://img.shields.io/badge/price_checker-465%2F477_mistakes_held-0a7d38)](#measured-not-guessed) [![MCP](https://img.shields.io/badge/MCP-17_tools-6b4fbb)](#judges-start-here) [![Agent card](https://img.shields.io/badge/A2A-agent_card-6b4fbb)](https://mai-shago.vercel.app/.well-known/agent-card.json) [![Gemini](https://img.shields.io/badge/AI-Gemini-1a73e8)](#how-its-built) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE) [![Agent Stack 48](https://img.shields.io/badge/Agent_Stack_48-Human%2BTech_Week-c9a227)](https://lablab.ai)
 
 **Nigeria has about 38.4 million micro businesses, and about 12.8 million of them are in wholesale and retail trade** (NBS/SMEDAN MSME survey, 2021 report). Food inflation was 19.13% year on year in October 2026 (NBS), so suppliers send new price lists every few weeks, usually as a WhatsApp message. A shop that reprices from memory ends up selling some items at a loss.
 
